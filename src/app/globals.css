@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* Paleta institucional extraída do logotipo do Genoma */
+@theme {
+  --color-genoma-50: #e8f7ef;
+  --color-genoma-100: #c9ecd9;
+  --color-genoma-500: #019956;
+  --color-genoma-600: #018549;
+  --color-genoma-700: #016b3b;
+  --color-genoma-900: #0b3a24;
+  --color-laranja-50: #fef3e8;
+  --color-laranja-100: #fde2c8;
+  --color-laranja-500: #f5811f;
+  --color-laranja-600: #dc6d0e;
+  --color-laranja-700: #b4570a;
+  --color-papel: #f7f6f2;
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-papel);
+  color: #1f2a24;
+}
+
+/* ------------------------------------------------ pré-visualização do documento */
+.preview-pages .doc-root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.preview-pages .doc-page {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 8px 28px rgb(11 58 36 / 0.12);
+}
+
+.doc-root,
+.doc-root * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* ------------------------------------------------------------------ impressão */
+@media screen {
+  #print-root {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  body > *:not(#print-root) {
+    display: none !important;
+  }
+  #print-root .doc-page {
+    width: 210mm !important;
+    height: 297mm !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  #print-root .doc-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
