@@ -119,7 +119,7 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
     <button
       type="button"
       onClick={print}
-      className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-laranja-500 whitespace-nowrap px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-laranja-700/30 transition hover:bg-laranja-600 focus-visible:ring-4 focus-visible:ring-laranja-500/40 focus-visible:outline-none"
+      className="btn-hover inline-flex shrink-0 items-center gap-2 rounded-lg bg-laranja-500 whitespace-nowrap px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-laranja-700/30 transition hover:bg-laranja-600 focus-visible:ring-4 focus-visible:ring-laranja-500/40 focus-visible:outline-none"
     >
       <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
         <path
@@ -149,7 +149,7 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
             <button
               type="button"
               onClick={clear}
-              className="hidden rounded-lg px-3 py-2.5 text-sm font-semibold text-neutral-600 transition hover:bg-neutral-100 sm:block"
+              className="btn-hover hidden rounded-lg px-3 py-2.5 text-sm font-semibold text-neutral-600 transition hover:bg-neutral-100 sm:block"
             >
               Limpar
             </button>
@@ -228,7 +228,7 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
                   <button
                     type="button"
                     onClick={clear}
-                    className="rounded-lg px-3 py-2.5 text-sm font-semibold text-neutral-600 transition hover:bg-neutral-200/60"
+                    className="btn-hover rounded-lg px-3 py-2.5 text-sm font-semibold text-neutral-600 transition hover:bg-neutral-200/60"
                   >
                     Limpar formulário
                   </button>

@@ -86,6 +86,58 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
+function ModeCard({
+  active,
+  onClick,
+  title,
+  description,
+  icon,
+}: {
+  active: boolean;
+  onClick: () => void;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onClick}
+      className={`btn-hover group flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition focus-visible:ring-4 focus-visible:ring-genoma-500/25 focus-visible:outline-none ${
+        active
+          ? "border-genoma-500 bg-genoma-50 shadow-md shadow-genoma-900/10"
+          : "border-transparent bg-white shadow-sm hover:border-genoma-500/50 hover:bg-genoma-50/50"
+      }`}
+    >
+      <span
+        className={`flex size-12 shrink-0 items-center justify-center rounded-xl transition ${
+          active ? "bg-genoma-500 text-white" : "bg-genoma-50 text-genoma-600 group-hover:bg-genoma-500 group-hover:text-white"
+        }`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold text-genoma-900">{title}</span>
+        <span className="block text-sm text-neutral-600">{description}</span>
+      </span>
+      <span
+        className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
+          active ? "border-genoma-500 bg-genoma-500 text-white" : "border-neutral-300 group-hover:border-genoma-500"
+        }`}
+        aria-hidden
+      >
+        {active && (
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3.5">
+            <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </span>
+    </button>
+  );
+}
+
 export default function BarcodeScanner() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const readerRef = useRef<BarcodeReader | null>(null);
@@ -94,8 +146,11 @@ export default function BarcodeScanner() {
   const [error, setError] = useState("");
   const [found, setFound] = useState<Found | null>(null);
   const [copied, setCopied] = useState<"code" | "linha" | "fail" | null>(null);
+  const [mode, setMode] = useState<"camera" | "foto">("camera");
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoMsg, setPhotoMsg] = useState("");
   const [reading, setReading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState<string>("");
   /** Incrementado a cada "Escanear novamente" para reiniciar a câmera. */
@@ -109,8 +164,16 @@ export default function BarcodeScanner() {
     }
   }, []);
 
+  // libera a memória da foto anterior ao trocar/limpar
+  useEffect(
+    () => () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+    },
+    [photoUrl],
+  );
+
   useEffect(() => {
-    if (found) return;
+    if (found || mode !== "camera") return;
     let cancelled = false;
     let timer = 0;
     let stream: MediaStream | undefined;
@@ -224,14 +287,26 @@ export default function BarcodeScanner() {
       cancelled = true;
       release();
     };
-  }, [found, session, deviceId]);
+  }, [found, mode, session, deviceId]);
 
+  /** Limpa resultado e foto; na webcam, reinicia a leitura. */
   const rescan = useCallback(() => {
     setFound(null);
     setCopied(null);
     setPhotoMsg("");
+    setPhotoUrl(null);
+    setReading(false);
     setSession((n) => n + 1);
   }, []);
+
+  const chooseMode = useCallback(
+    (next: "camera" | "foto") => {
+      if (next === mode) return;
+      rescan();
+      setMode(next);
+    },
+    [mode, rescan],
+  );
 
   const copy = useCallback(async (text: string, which: "code" | "linha") => {
     const ok = await copyText(text);
@@ -241,7 +316,14 @@ export default function BarcodeScanner() {
 
   const onPhoto = useCallback(async (file: File | undefined) => {
     if (!file) return;
+    setFound(null);
+    setCopied(null);
+    if (!file.type.startsWith("image/")) {
+      setPhotoMsg("Esse arquivo não é uma imagem. Use um arquivo JPG, PNG ou WEBP.");
+      return;
+    }
     setPhotoMsg("");
+    setPhotoUrl(URL.createObjectURL(file));
     setReading(true);
     try {
       const reader = readerRef.current ?? (readerRef.current = createBarcodeReader());
@@ -271,6 +353,7 @@ export default function BarcodeScanner() {
     }
   };
 
+  const canRescan = Boolean(found || photoUrl || (mode === "camera" && status === "error"));
   const onlyDigits = found ? /^\d+$/.test(found.text) : false;
   const boleto = found && isBoletoBancario(found.text) ? found.text : null;
   const linha = boleto ? linhaDigitavel(boleto) : null;
@@ -278,95 +361,216 @@ export default function BarcodeScanner() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      {/* ------------------------------------------------------------- câmera */}
-      <section className="self-start overflow-hidden rounded-2xl bg-genoma-900 shadow-lg ring-1 ring-black/10" aria-label="Câmera">
-        <div className="relative aspect-[4/3] w-full bg-black sm:aspect-video">
-          <video
-            ref={videoRef}
-            className={`absolute inset-0 size-full object-cover ${found ? "invisible" : ""}`}
-            muted
-            playsInline
-            autoPlay
-            aria-label="Imagem da webcam"
-          />
-
-          {status === "scanning" && !found && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
-              <div className="relative h-[34%] w-[82%] rounded-xl border-2 border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]">
-                <span className="absolute -top-0.5 -left-0.5 size-6 rounded-tl-xl border-t-4 border-l-4 border-laranja-500" />
-                <span className="absolute -top-0.5 -right-0.5 size-6 rounded-tr-xl border-t-4 border-r-4 border-laranja-500" />
-                <span className="absolute -bottom-0.5 -left-0.5 size-6 rounded-bl-xl border-b-4 border-l-4 border-laranja-500" />
-                <span className="absolute -right-0.5 -bottom-0.5 size-6 rounded-br-xl border-r-4 border-b-4 border-laranja-500" />
-                <span className="scan-line absolute inset-x-3 top-1/2 h-0.5 bg-laranja-500 shadow-[0_0_8px_2px_rgba(245,129,31,0.7)]" />
-              </div>
-            </div>
-          )}
-
-          {status === "starting" && !found && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-genoma-900 text-white">
-              <span className="size-8 animate-spin rounded-full border-4 border-white/30 border-t-laranja-500" aria-hidden />
-              <p className="text-sm font-medium">Abrindo a câmera… permita o acesso quando o navegador pedir.</p>
-            </div>
-          )}
-
-          {status === "error" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-genoma-900 p-6 text-center text-white">
-              <svg viewBox="0 0 24 24" className="size-10 text-laranja-500" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-                <path d="M3 3l18 18M10.6 6H14l1.2 2H18a2 2 0 0 1 2 2v6.4M6 6.2A2 2 0 0 0 4 8v9a2 2 0 0 0 2 2h11" strokeLinecap="round" strokeLinejoin="round" />
+      {/* -------------------------------------------------- opções + área de leitura */}
+      <div className="flex flex-col gap-4 self-start">
+        <div role="radiogroup" aria-label="Como ler o código" className="grid gap-3 sm:grid-cols-2">
+          <ModeCard
+            active={mode === "camera"}
+            onClick={() => chooseMode("camera")}
+            title="Usar a webcam"
+            description="Aproxime a folha da câmera"
+            icon={
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2a1 1 0 0 0 .8-.4l.9-1.2A1 1 0 0 1 10.2 4h3.6a1 1 0 0 1 .8.4l.9 1.2a1 1 0 0 0 .8.4h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" strokeLinejoin="round" />
+                <circle cx="12" cy="12.5" r="3.3" />
               </svg>
-              <p className="max-w-md text-sm leading-relaxed" role="alert">
-                {error}
-              </p>
-              <button
-                type="button"
-                onClick={rescan}
-                className="rounded-lg bg-laranja-500 px-4 py-2 text-sm font-bold text-white transition hover:bg-laranja-600"
-              >
-                Tentar novamente
-              </button>
-            </div>
-          )}
+            }
+          />
+          <ModeCard
+            active={mode === "foto"}
+            onClick={() => chooseMode("foto")}
+            title="Enviar uma foto"
+            description="Use uma imagem do boleto"
+            icon={
+              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+                <circle cx="9" cy="10" r="1.6" />
+                <path d="M4 17l4.6-4.4a1.5 1.5 0 0 1 2 0L14 16l2-2a1.5 1.5 0 0 1 2 0l2 2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            }
+          />
+        </div>
 
-          {found && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-genoma-500 text-white">
-              <span className="flex size-16 items-center justify-center rounded-full bg-white text-genoma-500">
-                <svg viewBox="0 0 24 24" className="size-9" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
-                  <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+        {mode === "camera" ? (
+          <section className="overflow-hidden rounded-2xl bg-genoma-900 shadow-lg ring-1 ring-black/10" aria-label="Câmera">
+            <div className="relative aspect-[4/3] w-full bg-black sm:aspect-video">
+              <video
+                ref={videoRef}
+                className={`absolute inset-0 size-full object-cover ${found ? "invisible" : ""}`}
+                muted
+                playsInline
+                autoPlay
+                aria-label="Imagem da webcam"
+              />
+
+              {status === "scanning" && !found && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
+                  <div className="relative h-[34%] w-[82%] rounded-xl border-2 border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]">
+                    <span className="absolute -top-0.5 -left-0.5 size-6 rounded-tl-xl border-t-4 border-l-4 border-laranja-500" />
+                    <span className="absolute -top-0.5 -right-0.5 size-6 rounded-tr-xl border-t-4 border-r-4 border-laranja-500" />
+                    <span className="absolute -bottom-0.5 -left-0.5 size-6 rounded-bl-xl border-b-4 border-l-4 border-laranja-500" />
+                    <span className="absolute -right-0.5 -bottom-0.5 size-6 rounded-br-xl border-r-4 border-b-4 border-laranja-500" />
+                    <span className="scan-line absolute inset-x-3 top-1/2 h-0.5 bg-laranja-500 shadow-[0_0_8px_2px_rgba(245,129,31,0.7)]" />
+                  </div>
+                </div>
+              )}
+
+              {status === "starting" && !found && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-genoma-900 text-white">
+                  <span className="size-8 animate-spin rounded-full border-4 border-white/30 border-t-laranja-500" aria-hidden />
+                  <p className="text-sm font-medium">Abrindo a câmera… permita o acesso quando o navegador pedir.</p>
+                </div>
+              )}
+
+              {status === "error" && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-genoma-900 p-6 text-center text-white">
+                  <svg viewBox="0 0 24 24" className="size-10 text-laranja-500" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                    <path d="M3 3l18 18M10.6 6H14l1.2 2H18a2 2 0 0 1 2 2v6.4M6 6.2A2 2 0 0 0 4 8v9a2 2 0 0 0 2 2h11" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <p className="max-w-md text-sm leading-relaxed" role="alert">
+                    {error}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={rescan}
+                    className="btn-hover rounded-lg bg-laranja-500 px-4 py-2 text-sm font-bold text-white transition hover:bg-laranja-600"
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              )}
+
+              {found && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-genoma-500 text-white">
+                  <span className="flex size-16 items-center justify-center rounded-full bg-white text-genoma-500">
+                    <svg viewBox="0 0 24 24" className="size-9" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+                      <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                  <p className="text-lg font-bold">Código lido!</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-white/85">
+              <span className="flex items-center gap-2">
+                <span
+                  className={`size-2.5 rounded-full ${
+                    status === "scanning" ? "animate-pulse bg-laranja-500" : found ? "bg-white" : "bg-white/40"
+                  }`}
+                  aria-hidden
+                />
+                {found ? "Leitura concluída" : status === "scanning" ? "Procurando código de barras…" : status === "starting" ? "Iniciando…" : "Câmera indisponível"}
               </span>
-              <p className="text-lg font-bold">Código lido!</p>
+              {devices.length > 1 && !found && (
+                <label className="flex items-center gap-2">
+                  <span className="sr-only">Câmera</span>
+                  <select
+                    value={deviceId || devices[0]?.deviceId}
+                    onChange={(e) => changeDevice(e.target.value)}
+                    className="max-w-[16rem] truncate rounded-lg border border-white/20 bg-genoma-700 px-2 py-1.5 text-sm text-white outline-none focus:ring-2 focus:ring-laranja-500"
+                  >
+                    {devices.map((d, i) => (
+                      <option key={d.deviceId} value={d.deviceId}>
+                        {d.label || `Câmera ${i + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-white/85">
-          <span className="flex items-center gap-2">
-            <span
-              className={`size-2.5 rounded-full ${
-                status === "scanning" ? "animate-pulse bg-laranja-500" : found ? "bg-white" : "bg-white/40"
-              }`}
-              aria-hidden
+          </section>
+        ) : (
+          <section
+            className="overflow-hidden rounded-2xl bg-genoma-900 shadow-lg ring-1 ring-black/10"
+            aria-label="Foto do boleto"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              void onPhoto(e.dataTransfer.files?.[0]);
+            }}
+          >
+            <input
+              ref={fileRef}
+              id="foto-codigo"
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => void onPhoto(e.target.files?.[0])}
             />
-            {found ? "Leitura concluída" : status === "scanning" ? "Procurando código de barras…" : status === "starting" ? "Iniciando…" : "Câmera indisponível"}
-          </span>
-          {devices.length > 1 && !found && (
-            <label className="flex items-center gap-2">
-              <span className="sr-only">Câmera</span>
-              <select
-                value={deviceId || devices[0]?.deviceId}
-                onChange={(e) => changeDevice(e.target.value)}
-                className="max-w-[16rem] truncate rounded-lg border border-white/20 bg-genoma-700 px-2 py-1.5 text-sm text-white outline-none focus:ring-2 focus:ring-laranja-500"
+
+            {photoUrl ? (
+              <div className="relative bg-black" data-testid="foto-enviada">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photoUrl} alt="Foto do boleto enviada" className="mx-auto max-h-[600px] w-full object-contain" />
+                {reading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-genoma-900/75 text-white">
+                    <span className="size-8 animate-spin rounded-full border-4 border-white/30 border-t-laranja-500" aria-hidden />
+                    <p className="text-sm font-medium">Lendo a imagem…</p>
+                  </div>
+                )}
+                {found && (
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-genoma-500 px-3 py-1.5 text-sm font-bold text-white shadow-lg">
+                    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+                      <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Código lido!
+                  </span>
+                )}
+              </div>
+            ) : (
+              <label
+                htmlFor="foto-codigo"
+                className={`m-3 flex min-h-[18rem] cursor-pointer flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed p-6 text-center text-white transition hover:border-laranja-500 hover:bg-white/5 sm:min-h-[22rem] ${
+                  dragging ? "border-laranja-500 bg-white/10" : "border-white/30"
+                }`}
               >
-                {devices.map((d, i) => (
-                  <option key={d.deviceId} value={d.deviceId}>
-                    {d.label || `Câmera ${i + 1}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-      </section>
+                <span className="flex size-16 items-center justify-center rounded-2xl bg-white/10 text-laranja-500 ring-1 ring-white/20">
+                  <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                    <path d="M12 16V5m0 0L8 9m4-4l4 4M5 15.5V18a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18v-2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <span>
+                  <span className="block text-lg font-bold">Clique para escolher a foto do boleto</span>
+                  <span className="mt-1 block text-sm text-white/70">ou arraste a imagem até aqui</span>
+                </span>
+                <span className="flex gap-2 text-xs font-semibold text-white/80">
+                  {["JPG", "PNG", "WEBP"].map((t) => (
+                    <span key={t} className="rounded-full bg-white/10 px-2.5 py-1">
+                      {t}
+                    </span>
+                  ))}
+                </span>
+              </label>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm text-white/85">
+              <span className="flex items-center gap-2">
+                <span className={`size-2.5 rounded-full ${reading ? "animate-pulse bg-laranja-500" : found ? "bg-white" : "bg-white/40"}`} aria-hidden />
+                {reading ? "Lendo a imagem…" : found ? "Leitura concluída" : photoUrl ? "Código não encontrado" : "Aguardando a foto"}
+              </span>
+              {photoUrl && !reading && (
+                <label
+                  htmlFor="foto-codigo"
+                  className="btn-hover cursor-pointer rounded-lg bg-white/10 px-3 py-1.5 font-semibold text-white transition hover:bg-white/20"
+                >
+                  Trocar foto
+                </label>
+              )}
+            </div>
+            {photoMsg && (
+              <p className="border-t border-red-300/40 bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">
+                {photoMsg}
+              </p>
+            )}
+          </section>
+        )}
+      </div>
 
       {/* ----------------------------------------------------------- resultado */}
       <section className="flex flex-col gap-4">
@@ -388,7 +592,7 @@ export default function BarcodeScanner() {
             </>
           ) : (
             <p className="mt-3 rounded-xl border-2 border-dashed border-neutral-200 px-4 py-6 text-center text-sm text-neutral-500">
-              O número aparecerá aqui assim que o código for lido.
+              {mode === "foto" ? "O número aparecerá aqui assim que a foto for lida." : "O número aparecerá aqui assim que o código for lido."}
             </p>
           )}
 
@@ -397,7 +601,7 @@ export default function BarcodeScanner() {
               type="button"
               onClick={() => found && copy(found.text, "code")}
               disabled={!found}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-genoma-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-genoma-600 focus-visible:ring-4 focus-visible:ring-genoma-500/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
+              className="btn-hover inline-flex items-center justify-center gap-2 rounded-lg bg-genoma-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-genoma-600 focus-visible:ring-4 focus-visible:ring-genoma-500/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
             >
               <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
                 <path d="M7 3.5A1.5 1.5 0 0 1 8.5 2h3.879a1.5 1.5 0 0 1 1.06.44l3.122 3.12A1.5 1.5 0 0 1 17 6.622V12.5a1.5 1.5 0 0 1-1.5 1.5h-1v-3.379a3 3 0 0 0-.879-2.121L10.5 5.379A3 3 0 0 0 8.379 4.5H7v-1Z" />
@@ -408,8 +612,8 @@ export default function BarcodeScanner() {
             <button
               type="button"
               onClick={rescan}
-              disabled={!found && status !== "error"}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-laranja-500 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-laranja-700/30 transition hover:bg-laranja-600 focus-visible:ring-4 focus-visible:ring-laranja-500/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
+              disabled={!canRescan}
+              className="btn-hover inline-flex items-center justify-center gap-2 rounded-lg bg-laranja-500 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-laranja-700/30 transition hover:bg-laranja-600 focus-visible:ring-4 focus-visible:ring-laranja-500/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
             >
               <svg viewBox="0 0 20 20" fill="currentColor" className="size-4" aria-hidden>
                 <path
@@ -452,7 +656,7 @@ export default function BarcodeScanner() {
               <button
                 type="button"
                 onClick={() => copy(linha, "linha")}
-                className="rounded-lg border border-genoma-500 px-3 py-2 text-sm font-bold text-genoma-700 transition hover:bg-genoma-50 focus-visible:ring-4 focus-visible:ring-genoma-500/20 focus-visible:outline-none"
+                className="btn-hover rounded-lg border border-genoma-500 px-3 py-2 text-sm font-bold text-genoma-700 transition hover:bg-genoma-50 focus-visible:ring-4 focus-visible:ring-genoma-500/20 focus-visible:outline-none"
               >
                 {copied === "linha" ? "Copiado!" : "Copiar linha digitável"}
               </button>
@@ -460,32 +664,6 @@ export default function BarcodeScanner() {
             <p className="mt-2 text-xs text-neutral-500">É o número que se digita no app do banco para pagar. Copiado só com dígitos.</p>
           </div>
         )}
-
-        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white/60 p-4 text-sm text-neutral-600">
-          <input
-            ref={fileRef}
-            id="foto-codigo"
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => void onPhoto(e.target.files?.[0])}
-          />
-          <p>
-            A câmera não está lendo?{" "}
-            <label
-              htmlFor="foto-codigo"
-              className="cursor-pointer font-bold text-genoma-700 underline underline-offset-4 hover:text-genoma-600"
-            >
-              {reading ? "Lendo a imagem…" : "Envie uma foto do boleto"}
-            </label>{" "}
-            — funciona bem com foto tirada de perto no celular.
-          </p>
-          {photoMsg && (
-            <p className="mt-2 font-medium text-red-600" role="alert">
-              {photoMsg}
-            </p>
-          )}
-        </div>
 
         <div className="rounded-2xl bg-laranja-50 p-5 text-sm leading-relaxed text-neutral-700 ring-1 ring-laranja-100">
           <h3 className="mb-2 font-bold text-laranja-700">Dicas para uma leitura rápida</h3>

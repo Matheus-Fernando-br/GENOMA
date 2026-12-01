@@ -175,7 +175,7 @@ function Choice({ field, data, onChange }: { field: ChoiceField; data: ReportDat
               role={field.multiple ? "checkbox" : "radio"}
               aria-checked={active}
               onClick={() => toggle(option)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition focus-visible:ring-4 focus-visible:ring-genoma-500/20 focus-visible:outline-none ${
+              className={`btn-hover inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition focus-visible:ring-4 focus-visible:ring-genoma-500/20 focus-visible:outline-none ${
                 active
                   ? "border-genoma-500 bg-genoma-50 text-genoma-700"
                   : "border-neutral-300 bg-white text-neutral-700 hover:border-genoma-500/60"

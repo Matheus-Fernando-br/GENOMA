@@ -22,7 +22,8 @@ Rota `/leitor-codigo-barras`, também exibida como card na tela inicial (seção
 - **Só devolve o que pode ser conferido:** o boleto só é aceito se o dígito verificador (módulo 11) estiver correto;
   leituras sem checksum são descartadas, para nunca exibir um número errado.
 - **Outros formatos:** EAN-13/8, UPC-A/E, Code 128/39/93 e Codabar, pela biblioteca ZXing.
-- **Enviar foto:** se a webcam não focar, é possível enviar uma foto do boleto (tirada de perto no celular).
+- **Duas opções:** "Usar a webcam" ou "Enviar uma foto" (clicar ou arrastar a imagem). A foto aparece no painel com o
+  selo "Código lido!"; **Escanear novamente** limpa a foto e o resultado.
 - Com mais de uma câmera, aparece um seletor (a escolha fica salva no navegador).
 - A câmera exige **HTTPS** (a Vercel já fornece) ou `localhost`, e a permissão do usuário no navegador.
 - Nada é enviado nem armazenado em servidor: a leitura acontece no navegador.
