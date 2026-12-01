@@ -14,13 +14,18 @@ Rede Genoma e gerar o documento final em PDF, fiel aos modelos oficiais `.docx`.
 
 Rota `/leitor-codigo-barras`, também exibida como card na tela inicial (seção **Ferramentas**).
 
-- Abre a webcam, lê o código em tempo real (biblioteca ZXing, funciona em Chrome, Edge, Firefox e Safari) e mostra o número.
-- **Copiar número** envia o valor para a área de transferência; **Escanear novamente** reinicia a leitura.
-- Formatos: EAN-13/8, UPC-A/E, Code 128/39/93, ITF (inclui o código de 44 dígitos do boleto) e Codabar.
-- Só aceita um código após 2 leituras idênticas seguidas, para evitar números lidos errados.
+- Abre a webcam, lê o código em tempo real e mostra o número. **Copiar número** envia o valor para a área de
+  transferência; **Escanear novamente** reinicia a leitura.
+- **Boletos bancários (ITF, 44 dígitos):** leitor próprio (`src/lib/barcode-scan.ts`), que mede as barras com
+  precisão de sub-pixel, aceita a moldura da tabela colada no código, lê código inclinado ou de cabeça para baixo
+  e funciona com barras de ~1,5 px. Além do número, mostra a **linha digitável** (47 dígitos) e o **valor**.
+- **Só devolve o que pode ser conferido:** o boleto só é aceito se o dígito verificador (módulo 11) estiver correto;
+  leituras sem checksum são descartadas, para nunca exibir um número errado.
+- **Outros formatos:** EAN-13/8, UPC-A/E, Code 128/39/93 e Codabar, pela biblioteca ZXing.
+- **Enviar foto:** se a webcam não focar, é possível enviar uma foto do boleto (tirada de perto no celular).
 - Com mais de uma câmera, aparece um seletor (a escolha fica salva no navegador).
 - A câmera exige **HTTPS** (a Vercel já fornece) ou `localhost`, e a permissão do usuário no navegador.
-- Os dados lidos não saem do navegador: nada é enviado ou armazenado em servidor.
+- Nada é enviado nem armazenado em servidor: a leitura acontece no navegador.
 
 ## Como funciona a fidelidade ao modelo
 
@@ -40,6 +45,7 @@ Rota `/leitor-codigo-barras`, também exibida como card na tela inicial (seção
 npm install
 npm run dev        # http://localhost:3000
 npm run lint       # checagem de tipos
+npm test           # testes do leitor de código de barras e da validação de boletos
 npm run build      # build de produção
 ```
 
@@ -55,6 +61,10 @@ src/
     workspace/                 tela de preenchimento, pré-visualização e impressão
     document/primitives.tsx    primitivas do documento A4 (Txt, HLine, CheckBox, Fill, RuledFill…)
     scanner/BarcodeScanner.tsx leitor de código de barras pela webcam
+  lib/barcode-scan.ts          leitor ITF (boletos) próprio
+  lib/boleto.ts                dígito verificador, linha digitável e valor do boleto
+  lib/read-barcode.ts          junta o leitor próprio e o ZXing
+tests/                         testes automatizados (node:test)
   tools/registry.ts            ferramentas exibidas como cards (ex.: leitor de código de barras)
   reports/
     registry.ts                lista de relatórios exibidos na tela inicial

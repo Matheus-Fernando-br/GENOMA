@@ -1,8 +1,8 @@
 "use client";
 
-import { BrowserMultiFormatReader } from "@zxing/browser";
-import { BarcodeFormat, DecodeHintType } from "@zxing/library";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { formatLinhaDigitavel, isBoletoBancario, linhaDigitavel, valorBoleto } from "@/lib/boleto";
+import { createBarcodeReader, readBarcodeFromFile, type BarcodeReader, type Reading } from "@/lib/read-barcode";
 
 type Status = "starting" | "scanning" | "found" | "error";
 
@@ -11,33 +11,15 @@ interface Found {
   format: string;
 }
 
-const FORMATS = [
-  BarcodeFormat.EAN_13,
-  BarcodeFormat.EAN_8,
-  BarcodeFormat.UPC_A,
-  BarcodeFormat.UPC_E,
-  BarcodeFormat.CODE_128,
-  BarcodeFormat.CODE_39,
-  BarcodeFormat.CODE_93,
-  BarcodeFormat.ITF,
-  BarcodeFormat.CODABAR,
-];
-
-const FORMAT_LABEL: Record<number, string> = {
-  [BarcodeFormat.EAN_13]: "EAN-13",
-  [BarcodeFormat.EAN_8]: "EAN-8",
-  [BarcodeFormat.UPC_A]: "UPC-A",
-  [BarcodeFormat.UPC_E]: "UPC-E",
-  [BarcodeFormat.CODE_128]: "Code 128",
-  [BarcodeFormat.CODE_39]: "Code 39",
-  [BarcodeFormat.CODE_93]: "Code 93",
-  [BarcodeFormat.ITF]: "ITF (2 de 5)",
-  [BarcodeFormat.CODABAR]: "Codabar",
-};
-
-/** Quantas leituras idênticas seguidas são exigidas antes de aceitar o código (evita leituras erradas). */
-const CONFIRMATIONS = 2;
+/** Largura máxima do quadro analisado (câmeras 4K seriam lentas sem ganho real). */
+const MAX_FRAME_WIDTH = 1920;
 const DEVICE_KEY = "genoma:camera";
+
+/** Quantas leituras idênticas seguidas cada tipo de resultado exige antes de ser aceito. */
+function confirmationsNeeded(r: Reading): number {
+  if (r.format === "Boleto (ITF)") return r.verified ? 1 : r.votes >= 3 ? 2 : 3; // DV conferido vale por si só
+  return r.verified ? 2 : 3;
+}
 
 function errorMessage(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
@@ -106,10 +88,14 @@ async function copyText(text: string): Promise<boolean> {
 
 export default function BarcodeScanner() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const readerRef = useRef<BarcodeReader | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<Status>("starting");
   const [error, setError] = useState("");
   const [found, setFound] = useState<Found | null>(null);
-  const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
+  const [copied, setCopied] = useState<"code" | "linha" | "fail" | null>(null);
+  const [photoMsg, setPhotoMsg] = useState("");
+  const [reading, setReading] = useState(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState<string>("");
   /** Incrementado a cada "Escanear novamente" para reiniciar a câmera. */
@@ -126,7 +112,14 @@ export default function BarcodeScanner() {
   useEffect(() => {
     if (found) return;
     let cancelled = false;
-    let stop: (() => void) | undefined;
+    let timer = 0;
+    let stream: MediaStream | undefined;
+
+    function release() {
+      window.clearTimeout(timer);
+      stream?.getTracks().forEach((t) => t.stop());
+      if (videoRef.current) videoRef.current.srcObject = null;
+    }
 
     async function start() {
       setStatus("starting");
@@ -140,56 +133,76 @@ export default function BarcodeScanner() {
         return;
       }
 
-      const hints = new Map<DecodeHintType, unknown>([
-        [DecodeHintType.POSSIBLE_FORMATS, FORMATS],
-        [DecodeHintType.TRY_HARDER, true],
-      ]);
-      const reader = new BrowserMultiFormatReader(hints, {
-        delayBetweenScanAttempts: 80,
-        delayBetweenScanSuccess: 80,
-      });
-
-      let last = "";
-      let count = 0;
-
       try {
         const video: MediaTrackConstraints = {
           width: { ideal: 1920 },
           height: { ideal: 1080 },
           ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } }),
         };
-        const controls = await reader.decodeFromConstraints({ video, audio: false }, videoRef.current ?? undefined, (result) => {
-          if (!result || cancelled) return;
-          const text = result.getText().trim();
-          if (!text) return;
-          if (text === last) count += 1;
-          else {
-            last = text;
-            count = 1;
-          }
-          if (count >= CONFIRMATIONS) {
-            beep();
-            setFound({ text, format: FORMAT_LABEL[result.getBarcodeFormat()] ?? "Código de barras" });
-          }
-        });
-
-        if (cancelled) {
-          controls.stop();
+        stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+        const el = videoRef.current;
+        if (cancelled || !el) {
+          release();
           return;
         }
-        stop = () => controls.stop();
+        el.srcObject = stream;
+        await el.play().catch(() => {});
+        if (cancelled) {
+          release();
+          return;
+        }
 
         // Foco contínuo: ajuda a ler com a folha perto da webcam (só se a câmera suportar).
-        const track = (videoRef.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+        const track = stream.getVideoTracks()[0];
         const caps = track?.getCapabilities?.() as (MediaTrackCapabilities & { focusMode?: string[] }) | undefined;
         if (track && caps?.focusMode?.includes("continuous")) {
           track.applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] }).catch(() => {});
         }
 
         setStatus("scanning");
-        const list = (await BrowserMultiFormatReader.listVideoInputDevices()).filter((d) => d.deviceId);
-        if (!cancelled) setDevices(list);
+        void navigator.mediaDevices.enumerateDevices().then((all) => {
+          if (!cancelled) setDevices(all.filter((d) => d.kind === "videoinput" && d.deviceId));
+        });
+
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        const reader = readerRef.current ?? (readerRef.current = createBarcodeReader());
+        let last = "";
+        let count = 0;
+        let misses = 0;
+
+        const tick = () => {
+          if (cancelled) return;
+          if (ctx && el.readyState >= 2 && el.videoWidth > 0) {
+            const k = Math.min(1, MAX_FRAME_WIDTH / el.videoWidth);
+            canvas.width = Math.round(el.videoWidth * k);
+            canvas.height = Math.round(el.videoHeight * k);
+            ctx.drawImage(el, 0, 0, canvas.width, canvas.height);
+
+            const r = reader.read(canvas);
+            if (r) {
+              misses = 0;
+              if (r.text === last) count += 1;
+              else {
+                last = r.text;
+                count = 1;
+              }
+              if (count >= confirmationsNeeded(r)) {
+                release();
+                beep();
+                setFound({ text: r.text, format: r.format });
+                return;
+              }
+            } else if (++misses > 8) {
+              last = "";
+              count = 0;
+            }
+          }
+          timer = window.setTimeout(tick, 40);
+        };
+        tick();
       } catch (err) {
+        release();
         if (cancelled) return;
         // Se a câmera salva não existe mais, volta para a padrão.
         if (deviceId && err instanceof DOMException && err.name === "OverconstrainedError") {
@@ -209,22 +222,45 @@ export default function BarcodeScanner() {
     void start();
     return () => {
       cancelled = true;
-      stop?.();
+      release();
     };
   }, [found, session, deviceId]);
 
   const rescan = useCallback(() => {
     setFound(null);
     setCopied(null);
-    setSession((s) => s + 1);
+    setPhotoMsg("");
+    setSession((n) => n + 1);
   }, []);
 
-  const copy = useCallback(async () => {
-    if (!found) return;
-    const ok = await copyText(found.text);
-    setCopied(ok ? "ok" : "fail");
+  const copy = useCallback(async (text: string, which: "code" | "linha") => {
+    const ok = await copyText(text);
+    setCopied(ok ? which : "fail");
     window.setTimeout(() => setCopied(null), 2500);
-  }, [found]);
+  }, []);
+
+  const onPhoto = useCallback(async (file: File | undefined) => {
+    if (!file) return;
+    setPhotoMsg("");
+    setReading(true);
+    try {
+      const reader = readerRef.current ?? (readerRef.current = createBarcodeReader());
+      const r = await readBarcodeFromFile(file, reader);
+      if (r) {
+        beep();
+        setFound({ text: r.text, format: r.format });
+      } else {
+        setPhotoMsg(
+          "Não encontramos um código de barras legível nessa imagem. Tente uma foto mais próxima e nítida, com o código inteiro visível e sem reflexos.",
+        );
+      }
+    } catch {
+      setPhotoMsg("Não foi possível abrir essa imagem. Use um arquivo JPG, PNG ou WEBP.");
+    } finally {
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }, []);
 
   const changeDevice = (id: string) => {
     setDeviceId(id);
@@ -236,6 +272,9 @@ export default function BarcodeScanner() {
   };
 
   const onlyDigits = found ? /^\d+$/.test(found.text) : false;
+  const boleto = found && isBoletoBancario(found.text) ? found.text : null;
+  const linha = boleto ? linhaDigitavel(boleto) : null;
+  const valor = boleto ? valorBoleto(boleto) : 0;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -356,7 +395,7 @@ export default function BarcodeScanner() {
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={copy}
+              onClick={() => found && copy(found.text, "code")}
               disabled={!found}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-genoma-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-genoma-600 focus-visible:ring-4 focus-visible:ring-genoma-500/30 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
             >
@@ -364,7 +403,7 @@ export default function BarcodeScanner() {
                 <path d="M7 3.5A1.5 1.5 0 0 1 8.5 2h3.879a1.5 1.5 0 0 1 1.06.44l3.122 3.12A1.5 1.5 0 0 1 17 6.622V12.5a1.5 1.5 0 0 1-1.5 1.5h-1v-3.379a3 3 0 0 0-.879-2.121L10.5 5.379A3 3 0 0 0 8.379 4.5H7v-1Z" />
                 <path d="M4.5 6A1.5 1.5 0 0 0 3 7.5v9A1.5 1.5 0 0 0 4.5 18h7a1.5 1.5 0 0 0 1.5-1.5v-5.879a1.5 1.5 0 0 0-.44-1.06L9.44 6.44A1.5 1.5 0 0 0 8.378 6H4.5Z" />
               </svg>
-              {copied === "ok" ? "Copiado!" : copied === "fail" ? "Não foi possível copiar" : "Copiar número"}
+              {copied === "code" ? "Copiado!" : copied === "fail" ? "Não foi possível copiar" : "Copiar número"}
             </button>
             <button
               type="button"
@@ -384,12 +423,76 @@ export default function BarcodeScanner() {
           </div>
         </div>
 
+        {linha && (
+          <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm" data-testid="boleto">
+            <h2 className="text-sm font-bold tracking-wide text-genoma-700 uppercase">Linha digitável do boleto</h2>
+            <p className="mt-3 rounded-xl bg-genoma-50 px-4 py-3 font-mono text-base font-bold tracking-wide break-all text-genoma-900 select-all sm:text-lg" data-testid="linha">
+              {formatLinhaDigitavel(linha)
+                .split(" ")
+                .map((group, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && " "}
+                    <span className="inline-block whitespace-nowrap">{group}</span>
+                  </Fragment>
+                ))}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-neutral-600">
+                {valor > 0 ? (
+                  <>
+                    Valor:{" "}
+                    <strong className="text-neutral-900">
+                      {valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </strong>
+                  </>
+                ) : (
+                  "Valor em aberto (definido no pagamento)"
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => copy(linha, "linha")}
+                className="rounded-lg border border-genoma-500 px-3 py-2 text-sm font-bold text-genoma-700 transition hover:bg-genoma-50 focus-visible:ring-4 focus-visible:ring-genoma-500/20 focus-visible:outline-none"
+              >
+                {copied === "linha" ? "Copiado!" : "Copiar linha digitável"}
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-neutral-500">É o número que se digita no app do banco para pagar. Copiado só com dígitos.</p>
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white/60 p-4 text-sm text-neutral-600">
+          <input
+            ref={fileRef}
+            id="foto-codigo"
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => void onPhoto(e.target.files?.[0])}
+          />
+          <p>
+            A câmera não está lendo?{" "}
+            <label
+              htmlFor="foto-codigo"
+              className="cursor-pointer font-bold text-genoma-700 underline underline-offset-4 hover:text-genoma-600"
+            >
+              {reading ? "Lendo a imagem…" : "Envie uma foto do boleto"}
+            </label>{" "}
+            — funciona bem com foto tirada de perto no celular.
+          </p>
+          {photoMsg && (
+            <p className="mt-2 font-medium text-red-600" role="alert">
+              {photoMsg}
+            </p>
+          )}
+        </div>
+
         <div className="rounded-2xl bg-laranja-50 p-5 text-sm leading-relaxed text-neutral-700 ring-1 ring-laranja-100">
           <h3 className="mb-2 font-bold text-laranja-700">Dicas para uma leitura rápida</h3>
           <ul className="list-disc space-y-1 pl-5">
             <li>Segure a folha de frente para a webcam, com o código de barras dentro da moldura.</li>
             <li>Mantenha de 15 a 30 cm de distância — webcams costumam não focar muito de perto.</li>
-            <li>Códigos longos, como o de boleto, precisam de mais proximidade: aproxime até ele ocupar quase toda a largura da imagem.</li>
+            <li>Boletos têm um código longo e de barras finas: aproxime até ele ocupar mais da metade da largura da imagem e mantenha parado por um instante.</li>
             <li>Evite reflexos e sombras sobre o código; deixe a folha reta e parada por um instante.</li>
             <li>A leitura é automática: ao reconhecer o código, a câmera para e o número aparece ao lado.</li>
           </ul>
