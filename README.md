@@ -10,6 +10,18 @@ Rede Genoma e gerar o documento final em PDF, fiel aos modelos oficiais `.docx`.
 | Solicitação e Autorização de Evento | 4 | Outfit |
 | Solicitação de Compra, Serviço ou Reforma | 2 | Calibri (com Carlito, de métricas idênticas, como alternativa) |
 
+## Leitor de código de barras (webcam)
+
+Rota `/leitor-codigo-barras`, também exibida como card na tela inicial (seção **Ferramentas**).
+
+- Abre a webcam, lê o código em tempo real (biblioteca ZXing, funciona em Chrome, Edge, Firefox e Safari) e mostra o número.
+- **Copiar número** envia o valor para a área de transferência; **Escanear novamente** reinicia a leitura.
+- Formatos: EAN-13/8, UPC-A/E, Code 128/39/93, ITF (inclui o código de 44 dígitos do boleto) e Codabar.
+- Só aceita um código após 2 leituras idênticas seguidas, para evitar números lidos errados.
+- Com mais de uma câmera, aparece um seletor (a escolha fica salva no navegador).
+- A câmera exige **HTTPS** (a Vercel já fornece) ou `localhost`, e a permissão do usuário no navegador.
+- Os dados lidos não saem do navegador: nada é enviado ou armazenado em servidor.
+
 ## Como funciona a fidelidade ao modelo
 
 - Cada página é uma folha A4 fixa (794 × 1123 px a 96 dpi = 210 × 297 mm).
@@ -42,6 +54,8 @@ src/
     form/ReportForm.tsx        formulário dinâmico gerado a partir do schema
     workspace/                 tela de preenchimento, pré-visualização e impressão
     document/primitives.tsx    primitivas do documento A4 (Txt, HLine, CheckBox, Fill, RuledFill…)
+    scanner/BarcodeScanner.tsx leitor de código de barras pela webcam
+  tools/registry.ts            ferramentas exibidas como cards (ex.: leitor de código de barras)
   reports/
     registry.ts                lista de relatórios exibidos na tela inicial
     evento/                    schema (index.ts) + documento (EventoDocument.tsx)

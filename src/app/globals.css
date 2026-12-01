@@ -40,6 +40,25 @@ body {
   print-color-adjust: exact;
 }
 
+/* ------------------------------------------------------------ leitor de código */
+@keyframes scan-sweep {
+  0%,
+  100% {
+    transform: translateY(-120%);
+  }
+  50% {
+    transform: translateY(120%);
+  }
+}
+.scan-line {
+  animation: scan-sweep 2.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    animation: none;
+  }
+}
+
 /* ------------------------------------------------------------------ impressão */
 @media screen {
   #print-root {

@@ -2,6 +2,7 @@ import Image from "next/image";
 import ReportCard from "@/components/ReportCard";
 import SiteHeader from "@/components/SiteHeader";
 import { reports } from "@/reports/registry";
+import { tools } from "@/tools/registry";
 
 export default function Home() {
   return (
@@ -68,6 +69,29 @@ export default function Home() {
                 imageAlt={r.imageAlt}
                 href={`/relatorios/${r.slug}`}
                 badge={r.badge}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6" aria-labelledby="ferramentas">
+          <div className="mb-6">
+            <h2 id="ferramentas" className="text-2xl font-bold text-genoma-900">
+              Ferramentas
+            </h2>
+            <p className="text-sm text-neutral-600">Recursos de apoio para o dia a dia da secretaria.</p>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {tools.map((t) => (
+              <ReportCard
+                key={t.href}
+                title={t.title}
+                description={t.description}
+                image={t.image}
+                imageAlt={t.imageAlt}
+                href={t.href}
+                badge={t.badge}
+                action="Abrir ferramenta"
               />
             ))}
           </div>

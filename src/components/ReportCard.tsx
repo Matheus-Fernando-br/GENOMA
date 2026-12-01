@@ -10,10 +10,12 @@ export interface ReportCardProps {
   href: string;
   /** Texto curto exibido sobre a imagem, ex.: "2 páginas". */
   badge?: string;
+  /** Texto do link no rodapé do card. */
+  action?: string;
 }
 
 /** Card reutilizável da tela inicial: basta título, descrição e imagem. */
-export default function ReportCard({ title, description, image, imageAlt = "", href, badge }: ReportCardProps) {
+export default function ReportCard({ title, description, image, imageAlt = "", href, badge, action = "Preencher relatório" }: ReportCardProps) {
   return (
     <Link
       href={href}
@@ -39,7 +41,7 @@ export default function ReportCard({ title, description, image, imageAlt = "", h
         <h3 className="text-lg leading-snug font-bold text-genoma-900">{title}</h3>
         <p className="flex-1 text-sm leading-relaxed text-neutral-600">{description}</p>
         <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-laranja-600">
-          Preencher relatório
+          {action}
           <svg viewBox="0 0 20 20" fill="currentColor" className="size-4 transition group-hover:translate-x-1" aria-hidden>
             <path
               fillRule="evenodd"
