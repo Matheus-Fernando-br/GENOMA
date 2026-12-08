@@ -15,4 +15,13 @@ export const tools: ToolDefinition[] = [
     imageAlt: "Ícone de leitor de código de barras",
     badge: "Webcam",
   },
+  {
+    href: "/pacote-office",
+    title: "Pacote Office",
+    description:
+      "Word, Excel e Apresentações gratuitos para instalar nos computadores: escolha o programa e baixe direto.",
+    image: "/tools/office.svg",
+    imageAlt: "Ícone de pacote de programas de escritório",
+    badge: "Windows",
+  },
 ];

@@ -3,6 +3,20 @@
 Aplicação web (Next.js 15 + React 19 + Tailwind CSS 4) para preencher os formulários institucionais da
 Rede Genoma e gerar o documento final em PDF, fiel aos modelos oficiais `.docx`.
 
+## Pacote Office (Ferramentas)
+
+Rota `/pacote-office`, com **Word**, **Excel** e **Apresentações** gratuitos (WordCraft, GridCraft e DeckCraft, da
+[ArtCraft](https://getartcraft.com/apps), licença MIT ou Apache-2.0). Cada cartão baixa o instalador direto.
+
+- Por enquanto só a versão **Windows (64 bits)** — o aviso aparece escrito antes do botão. Quem acessa de **Mac, Linux
+  ou celular** vê, no lugar do botão, um link para a página do programa no site da ArtCraft.
+- Os arquivos são os lançamentos oficiais, sem alteração; o SHA256 de cada um aparece no cartão ("Verificar o arquivo").
+- Dados, versões e links: `src/tools/office.ts`. Licenças: `public/office/licencas/`.
+- **Origem do download:** por padrão, os botões apontam para os lançamentos oficiais da ArtCraft. Para servir uma cópia
+  hospedada neste repositório, rode uma vez `./scripts/publicar-office.sh` (cria a Release `pacote-office-v1`; precisa do
+  GitHub CLI logado) e defina `NEXT_PUBLIC_OFFICE_SOURCE=espelho` no ambiente do site (Vercel).
+  Os instaladores não ficam no código do Git porque o GitHub recusa arquivos acima de 100 MB (o do WordCraft tem 133 MB).
+
 ## Cronograma de Estudos (Setor de Psicologia)
 
 Primeira seção da tela inicial. A psicologia preenche **nome**, **turma** e a **rotina de cada dia da semana**
@@ -75,6 +89,7 @@ src/
     workspace/                 tela de preenchimento, pré-visualização e impressão
     document/primitives.tsx    primitivas do documento A4 (Txt, HLine, CheckBox, Fill, RuledFill…)
     scanner/BarcodeScanner.tsx leitor de código de barras pela webcam
+    office/OfficeDownloads.tsx página de downloads do Pacote Office
   lib/barcode-scan.ts          leitor ITF (boletos) próprio
   lib/boleto.ts                dígito verificador, linha digitável e valor do boleto
   lib/read-barcode.ts          junta o leitor próprio e o ZXing
