@@ -1,4 +1,4 @@
-import { Carlito, Outfit } from "next/font/google";
+import { Anton, Carlito, Outfit } from "next/font/google";
 
 /** Fonte do modelo "Solicitação e Autorização de Evento" (estilo Normal do .docx). */
 export const outfit = Outfit({
@@ -23,3 +23,11 @@ export const BASELINE = {
   outfit: 0.87,
   carlito: 0.84,
 } as const;
+
+/** Fonte de destaque do título do cronograma (caixa-alta condensada, como no modelo da psicologia). */
+export const anton = Anton({
+  subsets: ["latin", "latin-ext"],
+  weight: "400",
+  variable: "--font-anton",
+  display: "block",
+});

@@ -13,7 +13,7 @@
   --color-laranja-500: #f5811f;
   --color-laranja-600: #dc6d0e;
   --color-laranja-700: #b4570a;
-  --color-papel: #f7f6f2;
+  --color-papel: #fafaf8;
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -109,10 +109,17 @@ body {
     display: none !important;
   }
   #print-root .doc-page {
-    width: 210mm !important;
-    height: 297mm !important;
     break-after: page;
     page-break-after: always;
+  }
+  #print-root .doc-page[data-size="a4"] {
+    width: 210mm !important;
+    height: 297mm !important;
+  }
+  /* folha 16:9 (1280 × 720 px a 96 dpi) */
+  #print-root .doc-page[data-size="slide"] {
+    width: 338.667mm !important;
+    height: 190.5mm !important;
   }
   #print-root .doc-page:last-child {
     break-after: auto;

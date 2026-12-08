@@ -18,6 +18,8 @@ function defaults(slug: string): ReportData {
   report?.sections.flatMap((s) => s.fields).forEach((f) => {
     if (f.defaultValue) data[f.id] = f.defaultValue;
   });
+  // cópia, para que editar o rascunho nunca altere os valores-padrão do modelo
+  for (const [k, v] of Object.entries(report?.defaults ?? {})) data[k] = Array.isArray(v) ? [...v] : v;
   return data;
 }
 
@@ -32,7 +34,9 @@ function loadDraft(slug: string): ReportData {
 
 export default function ReportWorkspace({ slug, blank = false }: { slug: string; blank?: boolean }) {
   const report = getReport(slug)!;
-  const { Document } = report;
+  const { Document, Form } = report;
+  const pageWidth = report.pageWidth;
+  const wide = (pageWidth ?? 0) > 900;
 
   const [data, setData] = useState<ReportData>({});
   const [loaded, setLoaded] = useState(false);
@@ -161,15 +165,15 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
       <main className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-6 print:hidden">
         <nav className="mb-4 text-sm" aria-label="Navegação">
           <Link href="/" className="font-medium text-genoma-700 hover:underline">
-            ← Modelos de relatório
+            ← Início
           </Link>
         </nav>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-bold tracking-widest text-laranja-600 uppercase">
-              {blank ? "Modelo em branco" : "Formulário Padrão — Rede Genoma"}
+            <p className="text-xs font-semibold tracking-[0.18em] text-laranja-600 uppercase">
+              {blank ? "Modelo em branco" : report.section === "cronograma" ? "Setor de Psicologia" : "Formulário Padrão — Rede Genoma"}
             </p>
-            <h1 className="text-2xl font-extrabold text-genoma-900 sm:text-3xl">{report.title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-genoma-900 sm:text-3xl">{report.title}</h1>
           </div>
           {!blank && (
             <Link
@@ -214,16 +218,20 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
         )}
 
         <OverflowContext.Provider value={reportOverflow}>
-          <div className={blank ? "" : "grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]"}>
+          <div className={blank ? "" : wide ? "grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : "grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]"}>
             {!blank && (
               <div className={tab === "form" ? "" : "hidden lg:block"}>
-                <ReportForm
-                  sections={report.sections}
-                  data={data}
-                  onChange={onChange}
-                  overflows={overflows}
-                  missing={missingIds}
-                />
+                {Form ? (
+                  <Form data={data} onChange={onChange} missing={missingIds} />
+                ) : (
+                  <ReportForm
+                    sections={report.sections}
+                    data={data}
+                    onChange={onChange}
+                    overflows={overflows}
+                    missing={missingIds}
+                  />
+                )}
                 <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
                   <button
                     type="button"
@@ -235,18 +243,22 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
                   {printButton}
                 </div>
                 <p className="mt-3 text-right text-xs text-neutral-500">
-                  Na janela de impressão, escolha <strong>“Salvar como PDF”</strong>, papel A4 e margens “Nenhuma”/padrão.
+                  {report.printHint ?? (
+                    <>
+                      Na janela de impressão, escolha <strong>“Salvar como PDF”</strong>, papel A4 e margens “Nenhuma”/padrão.
+                    </>
+                  )}
                 </p>
               </div>
             )}
             <div className={blank || tab === "preview" ? "" : "hidden lg:block"}>
-              <div className={blank ? "mx-auto max-w-[820px]" : "lg:sticky lg:top-24"}>
+              <div className={blank ? (wide ? "mx-auto max-w-[1100px]" : "mx-auto max-w-[820px]") : "lg:sticky lg:top-24"}>
                 <div
                   className={`rounded-2xl bg-neutral-200/70 p-3 ring-1 ring-black/5 sm:p-5 ${
                     blank ? "" : "lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto"
                   }`}
                 >
-                  <DocumentPreview>{doc}</DocumentPreview>
+                  <DocumentPreview width={pageWidth}>{doc}</DocumentPreview>
                 </div>
               </div>
             </div>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { carlito, outfit } from "@/lib/fonts";
+import { anton, carlito, outfit } from "@/lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${outfit.variable} ${carlito.variable}`}>
+    <html lang="pt-BR" className={`${outfit.variable} ${carlito.variable} ${anton.variable}`}>
       <body className="min-h-screen font-sans antialiased">{children}</body>
     </html>
   );

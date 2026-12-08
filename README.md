@@ -3,6 +3,19 @@
 Aplicação web (Next.js 15 + React 19 + Tailwind CSS 4) para preencher os formulários institucionais da
 Rede Genoma e gerar o documento final em PDF, fiel aos modelos oficiais `.docx`.
 
+## Cronograma de Estudos (Setor de Psicologia)
+
+Primeira seção da tela inicial. A psicologia preenche **nome**, **turma** e a **rotina de cada dia da semana**
+(segunda a sexta); o documento "Cronograma Semanal de Estudos" é montado na hora, ao lado do formulário, no
+mesmo estilo de caderno do modelo (folha 16:9).
+
+- Cada dia tem uma lista de horários: início, fim (opcional) e atividade. Novos formulários já vêm com o modelo-base
+  (aula, almoço, jantar/lanche, dormir) em todos os dias.
+- Atalhos de atividades, **Copiar um dia para os outros dias** e **Ordenar por horário**. O documento sai sempre
+  em ordem de horário e as atividades em caixa-alta.
+- Horários digitados em 24 h: `1330` vira `13:30`. Até 14 linhas por dia.
+- O PDF sai pela impressão do navegador ("Salvar como PDF"); o papel já vem no formato 16:9, sem margens.
+
 ## Modelos disponíveis
 
 | Modelo | Páginas | Fonte do documento |
@@ -69,6 +82,7 @@ tests/                         testes automatizados (node:test)
   tools/registry.ts            ferramentas exibidas como cards (ex.: leitor de código de barras)
   reports/
     registry.ts                lista de relatórios exibidos na tela inicial
+    cronograma/                formulário próprio (CronogramaForm), documento 16:9 e lógica dos horários (schedule.ts)
     evento/                    schema (index.ts) + documento (EventoDocument.tsx)
     compra/                    schema (index.ts) + documento (CompraDocument.tsx)
 public/brand/                  logotipos

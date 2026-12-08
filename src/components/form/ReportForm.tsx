@@ -34,17 +34,17 @@ function Section({ section, ...rest }: Omit<Props, "sections"> & { section: Fiel
   const [open, setOpen] = useState(!section.optional || filled);
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
       <button
         type="button"
         onClick={() => section.optional && setOpen((o) => !o)}
-        className={`flex w-full items-center justify-between gap-3 border-l-4 border-genoma-500 bg-genoma-50/60 px-5 py-3 text-left ${
-          section.optional ? "cursor-pointer hover:bg-genoma-50" : "cursor-default"
+        className={`flex w-full items-center justify-between gap-3 border-b border-neutral-200 bg-white px-5 py-3.5 text-left ${
+          section.optional ? "cursor-pointer hover:bg-neutral-50" : "cursor-default"
         }`}
         aria-expanded={open}
       >
         <span>
-          <span className="block text-[15px] font-bold tracking-wide text-genoma-700 uppercase">{section.title}</span>
+          <span className="block text-xs font-bold tracking-widest text-genoma-700 uppercase">{section.title}</span>
           {section.description && <span className="mt-0.5 block text-xs text-neutral-600">{section.description}</span>}
         </span>
         {section.optional && (

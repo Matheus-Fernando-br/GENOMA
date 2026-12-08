@@ -79,16 +79,30 @@ export function DocRoot({
   );
 }
 
-export function Page({ children }: { children: ReactNode }) {
+export function Page({
+  children,
+  width = PAGE_W,
+  height = PAGE_H,
+  kind = "a4",
+  background = "#fff",
+}: {
+  children: ReactNode;
+  width?: number;
+  height?: number;
+  /** "a4" (em pé) ou "slide" (16:9): define o tamanho da folha na impressão */
+  kind?: "a4" | "slide";
+  background?: string;
+}) {
   return (
     <div
       className="doc-page"
+      data-size={kind}
       style={{
         position: "relative",
-        width: PAGE_W,
-        height: PAGE_H,
+        width,
+        height,
         overflow: "hidden",
-        background: "#fff",
+        background,
         color: "#333",
       }}
     >
