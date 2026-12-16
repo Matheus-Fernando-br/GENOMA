@@ -3,7 +3,7 @@
  * A sessão fica só na aba do navegador (sessionStorage): fechar a aba encerra o acesso.
  */
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://genoma-api.onrender.com").replace(/\/$/, "");
 
 const KEY = "genoma:frequencia:sessao";
 
