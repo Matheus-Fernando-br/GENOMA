@@ -6,7 +6,6 @@ import { baseDefaults } from "./schedule";
 
 const cronograma: ReportDefinition = {
   slug: "cronograma-estudos",
-  section: "cronograma",
   title: "Cronograma de Estudos",
   description:
     "Monte o cronograma semanal de estudos do aluno, com a rotina de cada dia da semana, e gere o documento pronto para imprimir ou salvar em PDF.",

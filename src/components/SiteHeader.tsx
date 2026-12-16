@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import AuthorCredit from "./AuthorCredit";
 
 export default function SiteHeader({ children }: { children?: ReactNode }) {
   return (
@@ -26,7 +27,10 @@ export default function SiteHeader({ children }: { children?: ReactNode }) {
             <span className="font-medium text-neutral-800">Timóteo</span>
           </span>
         </Link>
-        {children}
+        <div className="flex items-center gap-4">
+          <AuthorCredit className="hidden sm:flex" />
+          {children}
+        </div>
       </div>
     </header>
   );

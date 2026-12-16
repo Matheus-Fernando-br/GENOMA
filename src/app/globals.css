@@ -87,6 +87,14 @@ body {
   }
 }
 
+/* Documentos de tabela longa (ex.: relatório semanal): quebram em várias páginas repetindo o cabeçalho */
+.report-flow thead {
+  display: table-header-group;
+}
+.report-flow tr {
+  break-inside: avoid;
+}
+
 /* ------------------------------------------------------------------ impressão */
 @media screen {
   #print-root {

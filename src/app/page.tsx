@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import AuthorCredit from "@/components/AuthorCredit";
 import ReportCard from "@/components/ReportCard";
 import SiteHeader from "@/components/SiteHeader";
 import { reports } from "@/reports/registry";
@@ -20,8 +21,7 @@ function Section({ id, title, hint, children }: { id: string; title: string; hin
 }
 
 export default function Home() {
-  const cronogramas = reports.filter((r) => r.section === "cronograma");
-  const relatorios = reports.filter((r) => r.section !== "cronograma");
+  const relatorios = reports;
 
   return (
     <>
@@ -48,25 +48,18 @@ export default function Home() {
           </div>
         </div>
 
-        {cronogramas.length > 0 && (
-          <Section id="cronograma" title="Cronograma de Estudos" hint="Setor de Psicologia">
-            <div className="grid gap-5">
-              {cronogramas.map((r) => (
-                <ReportCard
-                  key={r.slug}
-                  layout="wide"
-                  title={r.title}
-                  description={r.description}
-                  image={r.image}
-                  imageAlt={r.imageAlt}
-                  href={`/relatorios/${r.slug}`}
-                  badge={r.badge}
-                  action="Montar cronograma"
-                />
-              ))}
-            </div>
-          </Section>
-        )}
+        <Section id="frequencia" title="Frequência" hint="Lançamento pelos professores e acompanhamento da coordenação">
+          <ReportCard
+            layout="wide"
+            title="Frequência dos Alunos"
+            description="Professores lançam a frequência por turma e dia e geram o relatório semanal na hora. A coordenação acompanha em um painel quem já lançou, as faltas e gerencia professores e alunos."
+            image="/frequencia.svg"
+            imageAlt="Ícone de lista de chamada"
+            href="/frequencia"
+            badge="Login"
+            action="Entrar"
+          />
+        </Section>
 
         <Section id="modelos" title="Modelos de relatório" hint="Selecione o formulário que deseja preencher">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,8 +94,9 @@ export default function Home() {
           </div>
         </Section>
       </main>
-      <footer className="border-t border-neutral-200 py-6 text-center text-xs text-neutral-500">
-        Rede Genoma Sistema de Ensino · Documento interno de gestão
+      <footer className="flex flex-col items-center gap-3 border-t border-neutral-200 py-6 text-center text-xs text-neutral-500">
+        <span>Rede Genoma Sistema de Ensino · Documento interno de gestão</span>
+        <AuthorCredit className="items-center sm:hidden" />
       </footer>
     </>
   );

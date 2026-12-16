@@ -1,0 +1,24 @@
+# Blueprint da API de frequência (sem segredos: os valores sync:false são informados no painel do Render).
+services:
+  - type: web
+    name: genoma-api
+    runtime: node
+    plan: free
+    region: virginia
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: COORD_USER
+        value: coordenacao
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: COORD_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

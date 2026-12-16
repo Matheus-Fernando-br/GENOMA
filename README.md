@@ -150,3 +150,22 @@ vercel --prod        # deploy de produção
 3. A partir daí, todo `push` na `main` gera um deploy de produção e cada pull request ganha uma URL de preview.
 
 Para GitLab, o fluxo é o mesmo: troque a URL do `remote` e importe o projeto do GitLab na Vercel.
+
+## Frequência (login, professores e coordenação)
+
+Sistema de frequência escolar em `/frequencia`, com API própria em `backend/` (Fastify + Postgres/Supabase).
+
+- **Professor**: usuário + senha = data de nascimento (DDMMAAAA). Escolhe turma e dia, lança P/F/J e gera o relatório semanal (A4).
+- **Coordenação**: painel do dia (quem lançou e quem não), semana, faltas; gerência de professores, alunos, turmas, dias sem aula e **importação do PDF "Alunos por Turma"** a cada trimestre. Quem sai da lista fica *inativo*; a frequência dele **nunca é apagada**.
+- Segurança: senhas só em bcrypt, JWT de 12 h, limite de tentativas de login, RLS ligada no Supabase (sem políticas: só a API acessa).
+
+### Rodar localmente
+```bash
+cd backend && npm ci && npm run dev      # API em :4000 (banco em memória se não houver DATABASE_URL)
+npm run dev                              # site em :3000 (usa .env.development → http://localhost:4000)
+```
+Testes da API: `cd backend && npm test`.
+
+### Publicar
+1. **API (Render)**: `render.yaml` (pasta `backend`, plano free). Variáveis: `DATABASE_URL` (Supabase), `JWT_SECRET`, `COORD_USER`, `COORD_PASSWORD`, `CORS_ORIGINS`. As tabelas são criadas sozinhas na primeira subida.
+2. **Site (Vercel)**: defina `NEXT_PUBLIC_API_URL` com a URL da API e, opcionalmente, `NEXT_PUBLIC_AUTHOR_SITE` (link do portfólio no cabeçalho).
