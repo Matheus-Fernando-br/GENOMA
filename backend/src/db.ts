@@ -16,8 +16,28 @@ export interface Db extends Queryable {
 }
 
 /** Remove o sslmode da URL (ele sobrescreveria a opção abaixo) e decide se precisa de SSL. */
-function prepare(url: string): { connectionString: string; ssl: pg.PoolConfig["ssl"] } {
-  const u = new URL(url);
+/** Aceita senha com caracteres especiais (#, @, /, ?) sem codificar: separa no último "@" e codifica a senha. */
+export function normalizarUrl(url: string): string {
+  const m = /^(postgres(?:ql)?:\/\/)([^:/?#@]+):(.*)@([^@]+)$/.exec(url.trim());
+  if (!m) return url.trim();
+  const [, esquema, usuario, senha, resto] = m;
+  let bruta = senha;
+  try {
+    bruta = decodeURIComponent(senha);
+  } catch {
+    /* senha já está "crua" (tem % solto) */
+  }
+  return `${esquema}${usuario}:${encodeURIComponent(bruta)}@${resto}`;
+}
+
+function prepare(entrada: string): { connectionString: string; ssl: pg.PoolConfig["ssl"] } {
+  let u: URL;
+  try {
+    u = new URL(normalizarUrl(entrada));
+  } catch {
+    // não imprime a URL: ela contém a senha
+    throw new Error("DATABASE_URL inválida. Formato: postgresql://usuario:senha@host:5432/postgres");
+  }
   const local = ["localhost", "127.0.0.1", "::1"].includes(u.hostname);
   u.searchParams.delete("sslmode");
   // O pooler do Supabase usa uma autoridade certificadora própria; a conexão segue criptografada.
