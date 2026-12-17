@@ -6,6 +6,7 @@ import { api } from "@/lib/frequencia/api";
 import { diaSemanaCurto, fmtData, hojeBR, limitesDaSemana, limitesDoMes } from "@/lib/frequencia/datas";
 import { rotuloTurma, type Celula, type FichaAluno as Ficha } from "@/lib/frequencia/tipos";
 import Icone from "../icones";
+import RegistrosDia from "./RegistrosDia";
 import { Aviso, Kpi, Modal, Selo, Spinner, campo } from "../ui";
 
 export type Modo = "dia" | "semana" | "mes" | "periodo";
@@ -42,6 +43,7 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
   const [f, setF] = useState<Ficha | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [soOcorrencias, setSoOcorrencias] = useState(false);
+  const [abertos, setAbertos] = useState<string[]>([]);
 
   const { de: ini, ate: fim } = useMemo(() => intervalo(modo, dia, mes, de, ate), [modo, dia, mes, de, ate]);
   const valido = Boolean(alunoId) && ini <= fim;
@@ -50,6 +52,7 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
     setModo("mes");
     setF(null);
     setSoOcorrencias(false);
+    setAbertos([]);
   }, [alunoId]);
 
   useEffect(() => {
@@ -136,7 +139,7 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
           <div className={`space-y-4 transition-opacity ${carregando ? "opacity-60" : ""}`}>
             {/* ------------------------------------------------------------ resumo */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Kpi rotulo="Presença" valor={f.resumo.percentual === null ? "—" : `${f.resumo.percentual}%`} detalhe={`${f.resumo.dias_letivos} dia(s) lançado(s)`} cor={f.resumo.percentual !== null && f.resumo.percentual < 75 ? "erro" : "ok"} />
+              <Kpi rotulo="Presença" valor={f.resumo.percentual === null ? "—" : `${f.resumo.percentual}%`} detalhe={`${f.resumo.dias_letivos} dia(s) lançado(s)${f.resumo.parciais ? ` · ${f.resumo.parciais} divergente(s)` : ""}`} cor={f.resumo.percentual !== null && f.resumo.percentual < 75 ? "erro" : "ok"} />
               <Kpi rotulo="Presentes" valor={f.resumo.presentes} cor="ok" />
               <Kpi rotulo="Faltas" valor={f.resumo.faltas} cor={f.resumo.faltas ? "erro" : undefined} />
               <Kpi rotulo="Justificadas" valor={f.resumo.justificadas} cor={f.resumo.justificadas ? "alerta" : undefined} detalhe={f.resumo.sem_registro ? `${f.resumo.sem_registro} dia(s) sem lançamento` : undefined} />
@@ -158,15 +161,28 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
                   {dias.map((d) => {
                     const s = situacao(d.status, d.util || d.sem_aula === null ? null : d.sem_aula);
                     return (
-                      <li key={d.data} className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5 text-sm ${d.status === "F" ? "bg-red-50/50" : d.status === "J" ? "bg-laranja-50/60" : !d.util ? "bg-neutral-50 text-neutral-500" : ""}`}>
-                        <span className="w-28 shrink-0 font-semibold tabular-nums">
-                          {diaSemanaCurto(d.data)} {fmtData(d.data).slice(0, 5)}
-                        </span>
-                        <Selo cor={s.cor}>{s.texto}</Selo>
-                        <span className="min-w-0 flex-1 text-xs text-neutral-500">
-                          {d.professores.length > 0 && <>por {d.professores.join(", ")}{d.por_coordenacao && " (coordenação)"}</>}
-                          {d.observacoes.length > 0 && <> · {d.observacoes.join(" · ")}</>}
-                        </span>
+                      <li key={d.data} className={`px-3.5 py-2.5 text-sm ${d.status === "F" ? "bg-red-50/50" : d.status === "J" ? "bg-laranja-50/60" : d.status === "*" ? "bg-laranja-50/40" : !d.util ? "bg-neutral-50 text-neutral-500" : ""}`}>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="w-28 shrink-0 font-semibold tabular-nums">
+                            {diaSemanaCurto(d.data)} {fmtData(d.data).slice(0, 5)}
+                          </span>
+                          <Selo cor={s.cor}>{s.texto}</Selo>
+                          <span className="min-w-0 flex-1 text-xs text-neutral-500">
+                            {d.professores.length > 0 && <>por {d.professores.join(", ")}{d.por_coordenacao && " (coordenação)"}</>}
+                            {d.observacoes.length > 0 && <> · {d.observacoes.join(" · ")}</>}
+                          </span>
+                          {d.registros.length > 0 && d.status !== "*" && (
+                            <button
+                              type="button"
+                              onClick={() => setAbertos((a) => (a.includes(d.data) ? a.filter((x) => x !== d.data) : [...a, d.data]))}
+                              aria-expanded={abertos.includes(d.data)}
+                              className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-semibold text-genoma-700 hover:bg-genoma-50"
+                            >
+                              <Icone nome="olho" className="size-3.5" /> {abertos.includes(d.data) ? "Ocultar" : "Quem registrou"}
+                            </button>
+                          )}
+                        </div>
+                        {d.registros.length > 0 && (d.status === "*" || abertos.includes(d.data)) && <RegistrosDia registros={d.registros} />}
                       </li>
                     );
                   })}

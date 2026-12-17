@@ -434,8 +434,9 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
     );
     if (!a) throw notFound("Aluno não encontrado.");
 
-    const regs = await db.query<{ data: string; status: string; observacao: string | null; turma: string; professor: string; por_coord: string | null }>(
-      `select c.data, p.status::text as status, p.observacao, t.nome as turma, u.nome as professor, cu.nome as por_coord
+    const regs = await db.query<{ data: string; status: string; observacao: string | null; turma: string; professor: string; por_coord: string | null; disciplina: string | null; hora: string }>(
+      `select c.data, p.status::text as status, p.observacao, t.nome as turma, u.nome as professor, cu.nome as por_coord,
+              u.disciplina, c.atualizada_em::text as hora
          from presencas p
          join chamadas c on c.id = p.chamada_id
          join turmas t on t.id = c.turma_id
@@ -451,13 +452,14 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
     const dias: Array<{
       data: string; util: boolean; sem_aula: string | null; status: "P" | "F" | "J" | "*" | null;
       turma: string | null; professores: string[]; observacoes: string[]; por_coordenacao: boolean;
+      registros: Array<{ professor: string; disciplina: string | null; turma: string; status: string; observacao: string | null; hora: string; por_coordenacao: string | null }>;
     }> = [];
     const resumo = { dias_letivos: 0, presentes: 0, faltas: 0, justificadas: 0, parciais: 0, sem_registro: 0, percentual: null as number | null };
     for (let d = de; d <= ate; d = addDays(d, 1)) {
       const mine = regs.filter((r) => r.data === d);
       const util = !fimDeSemana(d) && !folga.has(d);
       // sem lançamento: fins de semana e dias fora do período em que o aluno esteve na escola não aparecem
-      if (!mine.length && (fimDeSemana(d) || d < a.entrada_em || (a.saida_em && d > a.saida_em))) continue;
+      if (!mine.length && (d > hoje || fimDeSemana(d) || d < a.entrada_em || (a.saida_em && d > a.saida_em))) continue;
       const status = mine.length ? classe(mine.map((r) => r.status)) : null;
       dias.push({
         data: d,
@@ -468,6 +470,7 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
         professores: [...new Set(mine.map((r) => r.professor))],
         observacoes: mine.map((r) => r.observacao).filter((x): x is string => Boolean(x)),
         por_coordenacao: mine.some((r) => r.por_coord),
+        registros: mine.map((r) => ({ professor: r.professor, disciplina: r.disciplina, turma: r.turma, status: r.status, observacao: r.observacao, hora: r.hora, por_coordenacao: r.por_coord })),
       });
       if (status === "P") resumo.presentes++;
       else if (status === "F") resumo.faltas++;
@@ -488,6 +491,42 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       resumo,
       dias,
     };
+  });
+
+  /** Dias em que o mesmo aluno teve resultados diferentes lançados por professores diferentes. */
+  app.get("/coord/divergencias", coord, async (req) => {
+    const q = z.object({ de: Data.optional(), ate: Data.optional(), turma_id: Uuid.optional() }).parse(req.query);
+    const ate = q.ate ?? hojeBR();
+    const de = q.de ?? addDays(ate, -29);
+    if (de > ate) throw bad("A data inicial precisa ser anterior à final.");
+    if (addDays(de, 400) < ate) throw bad("Escolha um período de no máximo 13 meses.");
+    const p: unknown[] = [de, ate];
+    const filtroTurma = q.turma_id ? `and a.turma_id = $${p.push(q.turma_id)}` : "";
+    const rows = await db.query<{
+      aluno_id: string; aluno: string; turma: string | null; data: string; status: string; professor: string;
+      disciplina: string | null; turma_chamada: string; hora: string; observacao: string | null;
+    }>(
+      `select a.id as aluno_id, a.nome as aluno, t.nome as turma, c.data, p.status::text as status, u.nome as professor,
+              u.disciplina, tc.nome as turma_chamada, c.atualizada_em::text as hora, p.observacao
+         from presencas p
+         join chamadas c on c.id = p.chamada_id
+         join alunos a on a.id = p.aluno_id
+         left join turmas t on t.id = a.turma_id
+         join turmas tc on tc.id = c.turma_id
+         join usuarios u on u.id = c.professor_id
+        where c.data between $1 and $2 ${filtroTurma}
+          and exists (select 1 from presencas p2 join chamadas c2 on c2.id = p2.chamada_id
+                       where p2.aluno_id = p.aluno_id and c2.data = c.data and p2.status <> p.status)
+        order by c.data desc, t.nome_norm, a.nome_norm, c.atualizada_em`,
+      p,
+    );
+    const mapa = new Map<string, { aluno_id: string; aluno: string; turma: string | null; data: string; registros: Array<Record<string, unknown>> }>();
+    for (const r of rows) {
+      const k = `${r.data}|${r.aluno_id}`;
+      if (!mapa.has(k)) mapa.set(k, { aluno_id: r.aluno_id, aluno: r.aluno, turma: r.turma, data: r.data, registros: [] });
+      mapa.get(k)!.registros.push({ professor: r.professor, disciplina: r.disciplina, turma: r.turma_chamada, status: r.status, hora: r.hora, observacao: r.observacao });
+    }
+    return { de, ate, itens: [...mapa.values()] };
   });
 
   app.get("/coord/alunos", coord, async (req) => {

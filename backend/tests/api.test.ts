@@ -500,3 +500,33 @@ describe("e-mail e matéria do professor", () => {
     assert.equal((await call("GET", "/coord/professores", { token: prof.token })).status, 403);
   });
 });
+
+describe("divergências entre professores", () => {
+  test("detalha quem registrou o quê e lista os dias divergentes", async () => {
+    const coord = (await login("coordenacao", "NovaSenha123")).token;
+    const turmas = (await call("GET", "/coord/turmas", { token: coord })).json;
+    const t = turmas.find((x: any) => x.nome === "701");
+    const mk = async (nome: string, nasc: string, disc: string) =>
+      (await call("POST", "/coord/professores", { token: coord, body: { nome, nascimento: nasc, disciplina: disc, turma_ids: [t.id] } })).json;
+    const p1 = await mk("Professor Divergente Um", "01/01/1980", "INGLES");
+    const p2 = await mk("Professor Divergente Dois", "02/02/1980", "FISICA");
+    const tok1 = (await login(p1.usuario, "01011980")).token;
+    const tok2 = (await login(p2.usuario, "02021980")).token;
+    const data = "2026-12-14";
+    const ficha = (await call("GET", `/chamadas?turma_id=${t.id}&data=${data}`, { token: tok1 })).json;
+    const alvo = ficha.alunos[0];
+    const itens = (st: string) => ficha.alunos.map((a: any) => ({ aluno_id: a.id, status: a.id === alvo.id ? st : "P" }));
+    assert.equal((await call("PUT", "/chamadas", { token: tok1, body: { turma_id: t.id, data, presencas: itens("P") } })).status, 200);
+    assert.equal((await call("PUT", "/chamadas", { token: tok2, body: { turma_id: t.id, data, presencas: itens("F") } })).status, 200);
+    const d = (await call("GET", `/coord/divergencias?de=${data}&ate=${data}`, { token: coord })).json;
+    const it = d.itens.find((x: any) => x.aluno_id === alvo.id);
+    assert.ok(it);
+    assert.ok(it.registros.length >= 2);
+    assert.ok(["F", "P"].every((x) => it.registros.some((r: any) => r.status === x)));
+    assert.ok(it.registros.some((r: any) => r.disciplina === "INGLES"));
+    const f = (await call("GET", `/coord/alunos/${alvo.id}/frequencia?de=${data}&ate=${data}`, { token: coord })).json;
+    assert.equal(f.dias[0].status, "*");
+    assert.ok(f.dias[0].registros.length >= 2);
+    assert.equal((await call("GET", `/coord/divergencias`, { token: tok1 })).status, 403);
+  });
+});

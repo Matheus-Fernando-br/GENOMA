@@ -201,6 +201,24 @@ export function ordenarTurmas<T extends { nome: string; serie?: string | null }>
   return [...l].sort((a, b) => ordemTurma(a) - ordemTurma(b) || a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
 }
 
+export interface RegistroDia {
+  professor: string;
+  disciplina: string | null;
+  turma: string;
+  status: string;
+  observacao: string | null;
+  hora: string;
+  por_coordenacao?: string | null;
+}
+
+export interface Divergencia {
+  aluno_id: string;
+  aluno: string;
+  turma: string | null;
+  data: string;
+  registros: RegistroDia[];
+}
+
 export interface FichaAluno {
   aluno: {
     id: string;
@@ -223,5 +241,6 @@ export interface FichaAluno {
     professores: string[];
     observacoes: string[];
     por_coordenacao: boolean;
+    registros: RegistroDia[];
   }>;
 }

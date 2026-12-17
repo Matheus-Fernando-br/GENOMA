@@ -11,6 +11,7 @@ import Conta from "./coord/Conta";
 import ImportarPdf from "./coord/ImportarPdf";
 import PainelDia from "./coord/PainelDia";
 import Professores from "./coord/Professores";
+import Divergencias from "./coord/Divergencias";
 import Relatorios from "./coord/Relatorios";
 import Icone from "./icones";
 import { Aviso } from "./ui";
@@ -21,6 +22,7 @@ const ABAS = [
   ["agir", "Agir como", "agir"],
   ["professores", "Professores", "usuarios"],
   ["alunos", "Alunos", "alunos"],
+  ["divergencias", "Divergências", "alerta"],
   ["importar", "Importar PDF", "importar"],
   ["conta", "Conta", "chave"],
 ] as const;
@@ -145,6 +147,7 @@ export default function CoordenacaoApp() {
           {aba === "agir" && <AgirComo turmas={turmas} pre={pre} onErro={onErro} />}
           {aba === "professores" && <Professores turmas={turmas} onErro={onErro} />}
           {aba === "alunos" && <Alunos turmas={turmas} versao={versao} onMudou={mudou} onErro={onErro} />}
+          {aba === "divergencias" && <Divergencias turmas={turmas} onErro={onErro} />}
           {aba === "importar" && <ImportarPdf onAplicado={mudou} onErro={onErro} />}
           {aba === "conta" && <Conta />}
         </div>
