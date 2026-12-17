@@ -162,7 +162,7 @@ export default function RelatorioDia() {
 
   return (
     <AreaShell sessao={sessao} sair={sair} titulo="Relatório do dia" subtitulo="Frequência do dia em uma folha. Use “Imprimir / Salvar PDF” e escolha “Salvar como PDF”." largura="max-w-5xl">
-      <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
+      <div className="mb-5 grid grid-cols-2 gap-2 print:hidden sm:flex sm:flex-wrap sm:items-center [&>*]:justify-center [&>*]:px-3 sm:[&>*]:px-4">
         <Link href={sessao?.usuario.tipo === "coordenacao" ? "/frequencia/coordenacao#relatorios" : "/frequencia/professor"} className="btn-hover inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
           <Icone nome="esquerda" /> Voltar
         </Link>

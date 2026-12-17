@@ -17,6 +17,8 @@ const NovoProfessor = z.object({
   nome: z.string().trim().min(3, "Informe o nome completo.").max(100),
   usuario: z.string().trim().max(40).optional(),
   nascimento: z.string().min(1, "Informe a data de nascimento."),
+  email: z.string().trim().max(120).optional(),
+  disciplina: z.string().trim().max(120).optional(),
   turma_ids: z.array(Uuid).max(60).default([]),
 });
 const EditarProfessor = z.object({
@@ -24,6 +26,8 @@ const EditarProfessor = z.object({
   usuario: z.string().trim().min(2).max(40).optional(),
   ativo: z.boolean().optional(),
   nascimento: z.string().min(1).optional(),
+  email: z.string().trim().max(120).optional(),
+  disciplina: z.string().trim().max(120).optional(),
   turma_ids: z.array(Uuid).max(60).optional(),
 });
 
@@ -308,8 +312,8 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
   }
 
   app.get("/coord/professores", coord, async () => {
-    const lista = await db.query<{ id: string; nome: string; usuario: string; ativo: boolean; ultimo_login: string | null }>(
-      "select id, nome, usuario, ativo, ultimo_login from usuarios where tipo = 'professor' order by ativo desc, nome",
+    const lista = await db.query<{ id: string; nome: string; usuario: string; ativo: boolean; ultimo_login: string | null; email: string | null; disciplina: string | null }>(
+      "select id, nome, usuario, ativo, ultimo_login, email, disciplina from usuarios where tipo = 'professor' order by ativo desc, nome",
     );
     const turmas = await turmasDe(lista.map((p) => p.id));
     return lista.map((p) => ({ ...p, turmas: turmas.get(p.id) ?? [] }));
@@ -325,8 +329,8 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
     const senhaHash = await hashSenha(nasc);
     const id = await db.tx(async (q) => {
       const [u] = await q.query<{ id: string }>(
-        "insert into usuarios (tipo, nome, usuario, senha_hash) values ('professor', $1, $2, $3) returning id",
-        [b.nome, usuario, senhaHash],
+        "insert into usuarios (tipo, nome, usuario, senha_hash, email, disciplina) values ('professor', $1, $2, $3, $4, $5) returning id",
+        [b.nome, usuario, senhaHash, b.email || null, b.disciplina || null],
       );
       for (const t of new Set(b.turma_ids)) await q.query("insert into professor_turmas (usuario_id, turma_id) values ($1, $2)", [u.id, t]);
       return u.id;
@@ -358,8 +362,10 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
     await db.tx(async (q) => {
       await q.query(
         `update usuarios set nome = coalesce($2, nome), usuario = coalesce($3, usuario),
-                ativo = coalesce($4, ativo), senha_hash = coalesce($5, senha_hash) where id = $1`,
-        [id, b.nome ?? null, usuario ?? null, b.ativo ?? null, senhaHash ?? null],
+                ativo = coalesce($4, ativo), senha_hash = coalesce($5, senha_hash),
+                email = case when $6::boolean then nullif($7, '') else email end,
+                disciplina = case when $8::boolean then nullif($9, '') else disciplina end where id = $1`,
+        [id, b.nome ?? null, usuario ?? null, b.ativo ?? null, senhaHash ?? null, b.email !== undefined, b.email ?? "", b.disciplina !== undefined, b.disciplina ?? ""],
       );
       if (b.turma_ids) {
         await q.query("delete from professor_turmas where usuario_id = $1", [id]);

@@ -114,6 +114,8 @@ export interface Professor {
   usuario: string;
   ativo: boolean;
   ultimo_login: string | null;
+  email: string | null;
+  disciplina: string | null;
   turmas: Array<{ id: string; nome: string }>;
 }
 

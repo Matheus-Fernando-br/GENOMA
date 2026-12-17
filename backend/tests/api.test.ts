@@ -482,3 +482,21 @@ describe("ficha de frequência do aluno", () => {
     assert.equal((await call("GET", `/coord/alunos/${f.json.aluno.id}/frequencia`, {})).status, 401);
   });
 });
+
+describe("e-mail e matéria do professor", () => {
+  test("grava, edita e só a coordenação enxerga", async () => {
+    const coord = (await login("coordenacao", "NovaSenha123")).token;
+    const r = await call("POST", "/coord/professores", { token: coord, body: { nome: "Professor Materia Teste", nascimento: "01/02/1990", email: "p@exemplo.com", disciplina: "MATEMATICA" } });
+    assert.equal(r.status, 201);
+    const get = async () => (await call("GET", "/coord/professores", { token: coord })).json.find((p: any) => p.id === r.json.id);
+    assert.equal((await get()).email, "p@exemplo.com");
+    assert.equal((await get()).disciplina, "MATEMATICA");
+    assert.equal((await call("PATCH", `/coord/professores/${r.json.id}`, { token: coord, body: { disciplina: "FISICA" } })).status, 200);
+    assert.equal((await get()).disciplina, "FISICA");
+    assert.equal((await get()).email, "p@exemplo.com"); // não mexido
+    await call("PATCH", `/coord/professores/${r.json.id}`, { token: coord, body: { email: "" } });
+    assert.equal((await get()).email, null);
+    const prof = await login(r.json.usuario, "01021990");
+    assert.equal((await call("GET", "/coord/professores", { token: prof.token })).status, 403);
+  });
+});

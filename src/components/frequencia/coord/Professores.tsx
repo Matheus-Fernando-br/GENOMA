@@ -18,10 +18,12 @@ interface Form {
   nome: string;
   usuario: string;
   nascimento: string;
+  email: string;
+  disciplina: string;
   turma_ids: string[];
   ativo: boolean;
 }
-const VAZIO: Form = { nome: "", usuario: "", nascimento: "", turma_ids: [], ativo: true };
+const VAZIO: Form = { nome: "", usuario: "", nascimento: "", email: "", disciplina: "", turma_ids: [], ativo: true };
 
 export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; onErro: (e: unknown) => void }) {
   const [lista, setLista] = useState<Professor[] | null>(null);
@@ -56,6 +58,8 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
           body: {
             nome: form.nome,
             usuario: form.usuario || undefined,
+            email: form.email,
+            disciplina: form.disciplina,
             ativo: form.ativo,
             turma_ids: form.turma_ids,
             ...(form.nascimento ? { nascimento: form.nascimento } : {}),
@@ -65,7 +69,7 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
       } else {
         const r = await api<{ usuario: string }>("/coord/professores", {
           method: "POST",
-          body: { nome: form.nome, usuario: form.usuario || undefined, nascimento: form.nascimento, turma_ids: form.turma_ids },
+          body: { nome: form.nome, usuario: form.usuario || undefined, nascimento: form.nascimento, email: form.email, disciplina: form.disciplina, turma_ids: form.turma_ids },
         });
         setCriado({ nome: form.nome, usuario: r.usuario });
       }
@@ -142,6 +146,17 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
             </label>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold">Matéria(s)</span>
+              <input className={campo} value={form.disciplina} onChange={(e) => setForm({ ...form, disciplina: e.target.value })} placeholder="Ex.: Matemática" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold">E-mail <span className="font-normal text-neutral-500">(só a coordenação vê)</span></span>
+              <input className={campo} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="nome@colegiogenoma.com.br" autoCapitalize="none" />
+            </label>
+          </div>
+
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">Turmas que este professor pode lançar</legend>
             {turmasAtivas.length === 0 ? (
@@ -193,6 +208,7 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
                   <p className="font-semibold text-neutral-900">
                     {p.nome} {!p.ativo && <Selo>desativado</Selo>}
                   </p>
+                  {p.disciplina && <p className="text-xs font-semibold text-genoma-700">{p.disciplina}</p>}
                   <p className="text-xs text-neutral-500">
                     usuário <strong className="text-neutral-700">{p.usuario}</strong> · último acesso {p.ultimo_login ? fmtDataHora(p.ultimo_login) : "nunca"}
                   </p>
@@ -204,7 +220,7 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
                   <BotaoEditar
                     aria-label={`Editar ${p.nome}`}
                     onClick={() => {
-                      setForm({ id: p.id, nome: p.nome, usuario: p.usuario, nascimento: "", turma_ids: p.turmas.map((t) => t.id), ativo: p.ativo });
+                      setForm({ id: p.id, nome: p.nome, usuario: p.usuario, nascimento: "", email: p.email ?? "", disciplina: p.disciplina ?? "", turma_ids: p.turmas.map((t) => t.id), ativo: p.ativo });
                       setErro("");
                       setCriado(null);
                     }}
