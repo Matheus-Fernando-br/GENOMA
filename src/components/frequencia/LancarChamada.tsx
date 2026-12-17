@@ -1,5 +1,6 @@
 "use client";
 
+import Icone from "./icones";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/frequencia/api";
@@ -185,7 +186,7 @@ export default function LancarChamada({
             </label>
             <div className="flex items-center gap-2">
               <Botao variante="secundario" className="px-3" aria-label="Dia anterior" onClick={() => trocar(() => setData(addDias(data, -1)))}>
-                ‹
+                <Icone nome="esquerda" />
               </Botao>
               <input
                 id="dia"
@@ -197,7 +198,7 @@ export default function LancarChamada({
                 onChange={(e) => e.target.value && trocar(() => setData(e.target.value))}
               />
               <Botao variante="secundario" className="px-3" aria-label="Próximo dia" disabled={data >= hoje} onClick={() => trocar(() => setData(addDias(data, 1)))}>
-                ›
+                <Icone nome="direita" />
               </Botao>
             </div>
             <p className="mt-1.5 text-xs text-neutral-500">
@@ -278,7 +279,7 @@ export default function LancarChamada({
               <>
                 <div className="flex justify-end border-b border-neutral-100 px-4 py-2 sm:px-5">
                   <button type="button" onClick={todosPresentes} className="rounded-md px-2 py-1 text-sm font-semibold text-genoma-700 hover:bg-genoma-50">
-                    Marcar todos presentes
+                    <Icone nome="check" className="size-4" /> Marcar todos presentes
                   </button>
                 </div>
                 <ol className="divide-y divide-neutral-100">
@@ -336,6 +337,8 @@ export default function LancarChamada({
 
       {/* barra fixa: salvar e relatório */}
       {ficha && !carregando && ficha.alunos.length > 0 && (
+        <>
+        <div className="h-36 sm:h-16" aria-hidden />
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-neutral-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <p className="text-sm text-neutral-600" aria-live="polite">
@@ -349,25 +352,26 @@ export default function LancarChamada({
                 "Tudo salvo."
               )}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
               <Link
                 href={`/frequencia/relatorio-dia?data=${data}`}
-                className="btn-hover rounded-lg border border-genoma-500 px-4 py-2.5 text-sm font-bold text-genoma-700 hover:bg-genoma-50"
+                className="btn-hover inline-flex items-center justify-center gap-2 rounded-lg border border-genoma-500 px-3 py-2.5 text-sm font-bold text-genoma-700 hover:bg-genoma-50 sm:px-4"
               >
-                Relatório do dia
+                <Icone nome="relatorio" /> Relatório do dia
               </Link>
               <Link
                 href={`/frequencia/relatorio?turma=${ficha.turma.id}&data=${data}`}
-                className="btn-hover rounded-lg border border-genoma-500 px-4 py-2.5 text-sm font-bold text-genoma-700 hover:bg-genoma-50"
+                className="btn-hover inline-flex items-center justify-center gap-2 rounded-lg border border-genoma-500 px-3 py-2.5 text-sm font-bold text-genoma-700 hover:bg-genoma-50 sm:px-4"
               >
-                Relatório semanal
+                <Icone nome="calendario" /> Relatório semanal
               </Link>
-              <Botao onClick={salvar} disabled={salvando || dataFutura || !motivoOk || (!sujo && ficha.lancada)}>
-                {salvando ? "Salvando…" : ficha.lancada ? "Salvar alterações" : "Salvar chamada"}
+              <Botao className="order-first col-span-2 py-3 sm:order-none sm:py-2.5" onClick={salvar} disabled={salvando || dataFutura || !motivoOk || (!sujo && ficha.lancada)}>
+                <Icone nome="salvar" /> {salvando ? "Salvando…" : ficha.lancada ? "Salvar alterações" : "Salvar chamada"}
               </Botao>
             </div>
           </div>
         </div>
+        </>
       )}
     </div>
   );

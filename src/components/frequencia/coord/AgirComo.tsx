@@ -42,7 +42,7 @@ export default function AgirComo({ turmas, pre, onErro }: { turmas: TurmaAdmin[]
   return (
     <div className="space-y-5">
       <Card className="p-5">
-        <Titulo>Agir como professor</Titulo>
+        <Titulo icone="agir">Agir como professor</Titulo>
         <p className="mt-2 max-w-2xl text-sm text-neutral-600">
           Use quando o professor não conseguiu lançar a frequência. Escolha o professor, a turma e o dia, marque a chamada e <strong>informe o motivo</strong> — ele fica registrado e aparece para a coordenação.
         </p>

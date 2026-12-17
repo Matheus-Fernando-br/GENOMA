@@ -13,7 +13,7 @@ const iconeSite = (
 );
 
 const link =
-  "flex size-7 items-center justify-center rounded-md text-neutral-500 transition hover:bg-genoma-50 hover:text-genoma-700 focus-visible:ring-2 focus-visible:ring-genoma-500/40 focus-visible:outline-none";
+  "flex size-8 items-center justify-center rounded-md text-neutral-500 transition hover:bg-genoma-50 hover:text-genoma-700 focus-visible:ring-2 focus-visible:ring-genoma-500/40 focus-visible:outline-none";
 
 /** "Feito por Matheus Fernando" com os ícones do GitHub e do portfólio logo abaixo. */
 export default function AuthorCredit({ className = "" }: { className?: string }) {

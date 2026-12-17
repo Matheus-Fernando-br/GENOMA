@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/frequencia/api";
 import { diaSemanaCurto, fmtData, hojeBR, limitesDaSemana, limitesDoMes } from "@/lib/frequencia/datas";
 import { rotuloTurma, type Celula, type FichaAluno as Ficha } from "@/lib/frequencia/tipos";
+import Icone from "../icones";
 import { Aviso, Kpi, Modal, Selo, Spinner, campo } from "../ui";
 
 export type Modo = "dia" | "semana" | "mes" | "periodo";
@@ -71,7 +72,7 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
     <Modal aberto={Boolean(alunoId)} onFechar={onFechar} titulo={nome} largura="max-w-3xl">
       <div className="space-y-5 p-5">
         {/* ------------------------------------------------------------ dados do aluno */}
-        <section className="grid gap-x-6 gap-y-3 rounded-2xl bg-neutral-50 p-4 text-sm sm:grid-cols-3">
+        <section className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl bg-neutral-50 p-4 text-sm sm:grid-cols-3">
           <Info rotulo="Turma" valor={a?.turma ? rotuloTurma({ nome: a.turma.nome }) : "—"} />
           <Info rotulo="Série" valor={a?.turma?.serie ?? "—"} />
           <Info rotulo="Turno" valor={a?.turma?.turno ? a.turma.turno.charAt(0) + a.turma.turno.slice(1).toLowerCase() : "—"} />
@@ -176,9 +177,9 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
             <div className="flex justify-end border-t border-neutral-100 pt-3">
               <Link
                 href={`/frequencia/aluno?id=${f.aluno.id}&de=${ini}&ate=${fim}`}
-                className="btn-hover inline-flex items-center rounded-lg bg-laranja-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-laranja-600"
+                className="btn-hover inline-flex items-center gap-2 rounded-lg bg-laranja-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-laranja-600"
               >
-                Imprimir / Salvar PDF
+                <Icone nome="imprimir" /> Imprimir / Salvar PDF
               </Link>
             </div>
           </div>

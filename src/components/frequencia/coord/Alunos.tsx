@@ -5,7 +5,8 @@ import { api } from "@/lib/frequencia/api";
 import { fmtData } from "@/lib/frequencia/datas";
 import { rotuloTurma, type AlunoAdmin, type TurmaAdmin } from "@/lib/frequencia/tipos";
 import FichaAluno from "./FichaAluno";
-import { Aviso, Botao, Card, Modal, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
+import Icone from "../icones";
+import { Aviso, Botao, BotaoEditar, Card, Modal, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
 
 const POR_PAGINA = 50;
 
@@ -83,7 +84,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
   return (
     <>
     <Card className="p-4 sm:p-5">
-      <Titulo acao={!novo && <Botao variante="secundario" onClick={() => setNovo({ nome: "", matricula: "", turma_id: turmaId || turmasAtivas[0]?.id || "" })} disabled={turmasAtivas.length === 0}>+ Adicionar aluno</Botao>}>
+      <Titulo icone="alunos" acao={!novo && <Botao variante="secundario" onClick={() => setNovo({ nome: "", matricula: "", turma_id: turmaId || turmasAtivas[0]?.id || "" })} disabled={turmasAtivas.length === 0}><Icone nome="mais" /> Adicionar aluno</Botao>}>
         Alunos
       </Titulo>
       <p className="mt-1 text-sm text-neutral-600">Clique em um aluno para ver a frequência dele e emitir o relatório; use “Editar” para mudar nome, matrícula, turma ou situação. Quem sai da escola ou da lista fica <strong>inativo</strong> e a frequência dele continua guardada.</p>
@@ -132,7 +133,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
           <option value="todos">Todos</option>
         </select>
         <Botao type="submit" variante="secundario">
-          Buscar
+          <Icone nome="buscar" /> Buscar
         </Botao>
       </form>
 
@@ -144,8 +145,32 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
         ) : (
           <>
             <p className="mb-2 text-xs text-neutral-500">{dados.total} aluno(s)</p>
-            <div className="overflow-x-auto rounded-xl border border-neutral-200">
-              <table className="w-full min-w-[640px] text-sm" data-testid="tabela-alunos">
+            <ul className="space-y-2 md:hidden" data-testid="lista-alunos-mobile">
+              {dados.itens.map((a) => (
+                <li key={a.id}>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setFicha({ id: a.id, nome: a.nome })}
+                    onKeyDown={(e) => e.key === "Enter" && setFicha({ id: a.id, nome: a.nome })}
+                    className={`rounded-xl border border-neutral-200 p-3 active:bg-genoma-50 ${a.ativo ? "bg-white" : "bg-neutral-50 text-neutral-500"}`}
+                  >
+                    <p className="font-semibold">{a.nome}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-600">
+                      <span>Turma {a.turma ?? "—"}</span>
+                      <span>Mat. {a.matricula ?? "—"}</span>
+                      {a.ativo ? <Selo cor="ok">ativo</Selo> : <Selo>saiu {a.saida_em ? fmtData(a.saida_em) : ""}</Selo>}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+                      <span className="text-xs font-semibold text-genoma-700">Toque para ver a frequência</span>
+                      <BotaoEditar onClick={() => setEdicao({ aluno: a, nome: a.nome, matricula: a.matricula ?? "", turma_id: a.turma_id ?? "", ativo: a.ativo })} aria-label={`Editar ${a.nome}`} className="px-3.5 py-2" />
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-xl border border-neutral-200 md:block">
+              <table className="w-full text-sm" data-testid="tabela-alunos">
                 <thead className="bg-neutral-50 text-left text-xs font-semibold tracking-wide text-neutral-500 uppercase">
                   <tr>
                     <th className="px-3 py-2">Matrícula</th>
@@ -168,9 +193,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
                       <td className="px-3 py-2 tabular-nums">{a.turma ?? "—"}</td>
                       <td className="px-3 py-2">{a.ativo ? <Selo cor="ok">ativo</Selo> : <Selo>saiu {a.saida_em ? fmtData(a.saida_em) : ""}</Selo>}</td>
                       <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" onClick={() => setEdicao({ aluno: a, nome: a.nome, matricula: a.matricula ?? "", turma_id: a.turma_id ?? "", ativo: a.ativo })} className="btn-hover rounded-md border border-genoma-500/40 px-3 py-1 text-xs font-bold text-genoma-700 hover:bg-genoma-50">
-                          Editar
-                        </button>
+                        <BotaoEditar onClick={() => setEdicao({ aluno: a, nome: a.nome, matricula: a.matricula ?? "", turma_id: a.turma_id ?? "", ativo: a.ativo })} aria-label={`Editar ${a.nome}`} className="px-3 py-1.5 text-xs" />
                       </td>
                     </tr>
                   ))}
@@ -225,7 +248,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
               <p className="text-xs text-neutral-500">{edicao.ativo ? "Aparece nas chamadas dos professores." : "Não aparece nas chamadas. O histórico continua guardado."}</p>
             </div>
             <Botao variante={edicao.ativo ? "perigo" : "secundario"} onClick={() => setEdicao({ ...edicao, ativo: !edicao.ativo })}>
-              {edicao.ativo ? "Desativar" : "Reativar"}
+              <Icone nome={edicao.ativo ? "x" : "check"} /> {edicao.ativo ? "Desativar" : "Reativar"}
             </Botao>
           </div>
           {erroEdicao && <Aviso tipo="erro">{erroEdicao}</Aviso>}
@@ -234,7 +257,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
               Cancelar
             </Botao>
             <Botao type="submit" disabled={salvandoEdicao || edicao.nome.trim().length < 3}>
-              {salvandoEdicao ? "Salvando…" : "Salvar"}
+              <Icone nome="salvar" /> {salvandoEdicao ? "Salvando…" : "Salvar"}
             </Botao>
           </div>
         </form>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/frequencia/api";
 import { fmtData, fmtDataHora } from "@/lib/frequencia/datas";
 import type { Escopo, HistoricoImportacao, PreviaImportacao } from "@/lib/frequencia/tipos";
+import Icone from "../icones";
 import { Aviso, Botao, Card, Kpi, Selo, Spinner, Titulo } from "../ui";
 
 const SITUACAO: Record<string, string> = { CANCELOU: "cancelou", CANCELADO: "cancelado", CANCELADA: "cancelada", TRANSFERIDO: "transferido", TRANSFERIDA: "transferida" };
@@ -119,7 +120,7 @@ export default function ImportarPdf({ onAplicado, onErro }: { onAplicado: () => 
 
   return (
     <Card className="p-4 sm:p-5">
-      <Titulo>Importar lista de alunos (PDF)</Titulo>
+      <Titulo icone="importar">Importar lista de alunos (PDF)</Titulo>
       <p className="mt-1 text-sm text-neutral-600">
         Envie o relatório <strong>“Alunos por Turma”</strong> em PDF. O sistema reconhece as turmas e os alunos, mostra o que vai mudar e só aplica depois que você confirmar. Use a cada trimestre: <strong>nada da frequência já lançada é apagado.</strong>
       </p>
@@ -149,7 +150,7 @@ export default function ImportarPdf({ onAplicado, onErro }: { onAplicado: () => 
             <Spinner texto="Lendo o PDF…" />
           ) : (
             <>
-              <span className="text-3xl" aria-hidden>📄</span>
+              <span className="flex size-14 items-center justify-center rounded-2xl bg-genoma-50 text-genoma-600"><Icone nome="importar" className="size-7" /></span>
               <span className="font-semibold text-neutral-800">Clique para escolher o PDF ou arraste até aqui</span>
               <span className="text-xs text-neutral-500">Pode enviar um PDF por vez (ex.: Fundamental, depois Ensino Médio).</span>
             </>
@@ -219,7 +220,7 @@ export default function ImportarPdf({ onAplicado, onErro }: { onAplicado: () => 
 
           <div className="flex flex-wrap gap-2">
             <Botao onClick={confirmar} disabled={aplicando || atualizando} data-testid="confirmar-importacao">
-              {aplicando ? "Aplicando…" : "Confirmar atualização"}
+              <Icone nome="check" /> {aplicando ? "Aplicando…" : "Confirmar atualização"}
             </Botao>
             <Botao variante="fantasma" onClick={cancelar} disabled={aplicando}>
               Cancelar

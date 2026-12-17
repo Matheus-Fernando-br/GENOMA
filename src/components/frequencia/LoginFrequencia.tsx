@@ -1,5 +1,6 @@
 "use client";
 
+import Icone from "./icones";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { API_URL, api, areaDe, lerSessao, salvarSessao, type Sessao } from "@/lib/frequencia/api";
@@ -57,8 +58,10 @@ export default function LoginFrequencia() {
         <form onSubmit={entrar} className="mt-6 space-y-4" noValidate>
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold text-neutral-800">Usuário</span>
+            <div className="relative">
+            <Icone nome="usuario" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
             <input
-              className={campo}
+              className={`${campo} pl-10`}
               value={usuario}
               onChange={(e) => setUsuario(e.target.value)}
               autoComplete="username"
@@ -66,12 +69,14 @@ export default function LoginFrequencia() {
               autoFocus
               placeholder="Seu usuário"
             />
+            </div>
           </label>
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold text-neutral-800">Senha</span>
             <div className="relative">
+              <Icone nome="cadeado" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400" />
               <input
-                className={`${campo} pr-20`}
+                className={`${campo} pr-12 pl-10`}
                 type={mostrar ? "text" : "password"}
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
@@ -81,9 +86,10 @@ export default function LoginFrequencia() {
               <button
                 type="button"
                 onClick={() => setMostrar((m) => !m)}
-                className="absolute inset-y-0 right-2 my-auto h-8 rounded-md px-2 text-xs font-semibold text-neutral-500 hover:bg-neutral-100"
+                aria-label={mostrar ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute inset-y-0 right-1.5 my-auto flex size-10 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100"
               >
-                {mostrar ? "Ocultar" : "Mostrar"}
+                <Icone nome={mostrar ? "olhoFechado" : "olho"} className="size-5" />
               </button>
             </div>
             <span className="mt-1.5 block text-xs text-neutral-500">
@@ -94,7 +100,7 @@ export default function LoginFrequencia() {
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
 
           <Botao type="submit" className="w-full py-3" disabled={enviando || !usuario.trim() || !senha}>
-            {enviando ? "Entrando…" : "Entrar"}
+            <Icone nome="sair" className="size-4 rotate-180" /> {enviando ? "Entrando…" : "Entrar"}
           </Botao>
         </form>
 

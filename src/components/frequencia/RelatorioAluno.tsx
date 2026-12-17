@@ -8,6 +8,7 @@ import PrintPortal from "@/components/workspace/PrintPortal";
 import { ApiError, api, lerSessao, limparSessao, type Sessao } from "@/lib/frequencia/api";
 import { diaSemanaCurto, fmtData, fmtDataHora, hojeBR } from "@/lib/frequencia/datas";
 import { rotuloTurma, type FichaAluno as Ficha } from "@/lib/frequencia/tipos";
+import Icone from "./icones";
 import AreaShell from "./AreaShell";
 import { situacao } from "./coord/FichaAluno";
 import { Aviso, Botao, Card, Spinner } from "./ui";
@@ -165,11 +166,11 @@ export default function RelatorioAluno() {
   return (
     <AreaShell sessao={sessao} sair={sair} titulo="Relatório do aluno" subtitulo="Use “Imprimir / Salvar PDF” e escolha “Salvar como PDF”." largura="max-w-5xl">
       <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
-        <Link href="/frequencia/coordenacao#alunos" className="btn-hover rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
-          ← Voltar
+        <Link href="/frequencia/coordenacao#alunos" className="btn-hover inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
+          <Icone nome="esquerda" /> Voltar
         </Link>
         <Botao variante="laranja" onClick={imprimir} disabled={!f} className="sm:ml-auto">
-          Imprimir / Salvar PDF
+          <Icone nome="imprimir" /> Imprimir / Salvar PDF
         </Botao>
       </div>
       {!id && <Aviso tipo="erro">Abra um aluno na aba “Alunos” para gerar o relatório.</Aviso>}

@@ -8,6 +8,7 @@ import PrintPortal from "@/components/workspace/PrintPortal";
 import { ApiError, api, lerSessao, limparSessao, type Sessao } from "@/lib/frequencia/api";
 import { addDias, diaSemana, fmtData, fmtDataHora, hojeBR } from "@/lib/frequencia/datas";
 import { ordenarTurmas, rotuloTurma, type RelatorioDia as Dados } from "@/lib/frequencia/tipos";
+import Icone from "./icones";
 import AreaShell from "./AreaShell";
 import { Aviso, Botao, Card, Spinner } from "./ui";
 
@@ -161,17 +162,17 @@ export default function RelatorioDia() {
   return (
     <AreaShell sessao={sessao} sair={sair} titulo="Relatório do dia" subtitulo="Frequência do dia em uma folha. Use “Imprimir / Salvar PDF” e escolha “Salvar como PDF”." largura="max-w-5xl">
       <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
-        <Link href={sessao?.usuario.tipo === "coordenacao" ? "/frequencia/coordenacao#relatorios" : "/frequencia/professor"} className="btn-hover rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
-          ← Voltar
+        <Link href={sessao?.usuario.tipo === "coordenacao" ? "/frequencia/coordenacao#relatorios" : "/frequencia/professor"} className="btn-hover inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
+          <Icone nome="esquerda" /> Voltar
         </Link>
         <Botao variante="secundario" onClick={() => ir(addDias(data, -1))} aria-label="Dia anterior">
-          ‹ Dia anterior
+          <Icone nome="esquerda" /> Dia anterior
         </Botao>
         <Botao variante="secundario" onClick={() => ir(addDias(data, 1))} disabled={data >= hojeBR()}>
-          Próximo dia ›
+          Próximo dia <Icone nome="direita" />
         </Botao>
         <Botao variante="laranja" onClick={imprimir} disabled={!dados} className="sm:ml-auto">
-          Imprimir / Salvar PDF
+          <Icone nome="imprimir" /> Imprimir / Salvar PDF
         </Botao>
       </div>
       {erro && <Aviso tipo="erro">{erro}</Aviso>}

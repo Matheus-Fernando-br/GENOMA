@@ -12,16 +12,17 @@ import ImportarPdf from "./coord/ImportarPdf";
 import PainelDia from "./coord/PainelDia";
 import Professores from "./coord/Professores";
 import Relatorios from "./coord/Relatorios";
+import Icone from "./icones";
 import { Aviso } from "./ui";
 
 const ABAS = [
-  ["painel", "Painel"],
-  ["relatorios", "Relatórios"],
-  ["agir", "Agir como"],
-  ["professores", "Professores"],
-  ["alunos", "Alunos"],
-  ["importar", "Importar PDF"],
-  ["conta", "Conta"],
+  ["painel", "Painel", "painel"],
+  ["relatorios", "Relatórios", "relatorio"],
+  ["agir", "Agir como", "agir"],
+  ["professores", "Professores", "usuarios"],
+  ["alunos", "Alunos", "alunos"],
+  ["importar", "Importar PDF", "importar"],
+  ["conta", "Conta", "chave"],
 ] as const;
 type Aba = (typeof ABAS)[number][0];
 const ids = ABAS.map(([id]) => id as string);
@@ -103,7 +104,7 @@ export default function CoordenacaoApp() {
             className="absolute top-1.5 bottom-1.5 rounded-lg bg-genoma-50 ring-1 ring-genoma-500/25 transition-all duration-300 ease-out"
             style={{ left: barra.left, width: barra.width }}
           />
-          {ABAS.map(([id, nome]) => (
+          {ABAS.map(([id, nome, icone]) => (
             <li key={id} className="relative">
               <button
                 type="button"
@@ -112,8 +113,9 @@ export default function CoordenacaoApp() {
                 }}
                 onClick={() => ir(id)}
                 aria-current={aba === id ? "page" : undefined}
-                className={`block rounded-lg px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${aba === id ? "text-genoma-700" : "text-neutral-600 hover:text-genoma-700"}`}
+                className={`flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold whitespace-nowrap lg:px-3.5 transition-colors ${aba === id ? "text-genoma-700" : "text-neutral-600 hover:text-genoma-700"}`}
               >
+                <Icone nome={icone} className="size-4 shrink-0" />
                 {nome}
               </button>
             </li>

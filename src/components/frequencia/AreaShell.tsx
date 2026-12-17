@@ -1,5 +1,6 @@
 "use client";
 
+import Icone from "./icones";
 import type { ReactNode } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import type { Sessao } from "@/lib/frequencia/api";
@@ -31,7 +32,7 @@ export default function AreaShell({
               <strong className="text-neutral-800">{sessao.usuario.nome}</strong>
             </span>
             <Botao variante="secundario" onClick={sair} className="px-3 py-2">
-              Sair
+              <Icone nome="sair" /> Sair
             </Botao>
           </div>
         )}

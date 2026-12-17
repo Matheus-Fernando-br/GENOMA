@@ -8,6 +8,7 @@ import PrintPortal from "@/components/workspace/PrintPortal";
 import { ApiError, api, areaDe, lerSessao, limparSessao, type Sessao } from "@/lib/frequencia/api";
 import { addDias, diaSemanaCurto, fmtData, fmtDataHora, fmtDiaMes, hojeBR } from "@/lib/frequencia/datas";
 import { ordenarTurmas, rotuloTurma, type Celula, type RelatorioSemanal as Dados } from "@/lib/frequencia/tipos";
+import Icone from "./icones";
 import AreaShell from "./AreaShell";
 import { Aviso, Botao, Card, Spinner } from "./ui";
 
@@ -188,17 +189,17 @@ export default function RelatorioSemanal() {
   return (
     <AreaShell sessao={sessao} sair={sair} titulo={turmaId === "todas" ? "Relatório semanal · todas as turmas" : "Relatório semanal"} subtitulo="Frequência de segunda a sexta. Use “Imprimir / Salvar PDF” e escolha “Salvar como PDF”." largura="max-w-5xl">
       <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
-        <Link href={voltar} className="btn-hover rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
-          ← Voltar
+        <Link href={voltar} className="btn-hover inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
+          <Icone nome="esquerda" /> Voltar
         </Link>
         <Botao variante="secundario" onClick={() => irParaSemana(addDias(data, -7))} aria-label="Semana anterior">
-          ‹ Semana anterior
+          <Icone nome="esquerda" /> Semana anterior
         </Botao>
         <Botao variante="secundario" onClick={() => irParaSemana(addDias(data, 7))} disabled={dados ? addDias(dados.inicio, 7) > hojeBR() : false}>
-          Próxima semana ›
+          Próxima semana <Icone nome="direita" />
         </Botao>
         <Botao variante="laranja" onClick={imprimir} disabled={!lista} className="sm:ml-auto">
-          Imprimir / Salvar PDF
+          <Icone nome="imprimir" /> Imprimir / Salvar PDF
         </Botao>
       </div>
 

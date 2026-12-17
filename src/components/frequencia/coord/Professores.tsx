@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/frequencia/api";
 import { fmtDataHora } from "@/lib/frequencia/datas";
 import { ordenarTurmas, rotuloTurma, type Professor, type TurmaAdmin } from "@/lib/frequencia/tipos";
-import { Aviso, Botao, Card, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
+import Icone from "../icones";
+import { Aviso, Botao, BotaoEditar, Card, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
 
 /** Máscara de data enquanto digita: "05031985" → "05/03/1985". */
 export function mascaraData(v: string): string {
@@ -94,9 +95,10 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
   return (
     <Card className="p-4 sm:p-5">
       <Titulo
+        icone="usuarios"
         acao={
           !form && (
-            <Botao onClick={() => { setForm({ ...VAZIO }); setErro(""); setCriado(null); }}>+ Novo professor</Botao>
+            <Botao onClick={() => { setForm({ ...VAZIO }); setErro(""); setCriado(null); }}><Icone nome="mais" /> Novo professor</Botao>
           )
         }
       >
@@ -169,7 +171,7 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
           <div className="flex gap-2">
             <Botao type="submit" disabled={salvando}>
-              {salvando ? "Salvando…" : "Salvar"}
+              <Icone nome="salvar" /> {salvando ? "Salvando…" : "Salvar"}
             </Botao>
             <Botao variante="fantasma" onClick={() => setForm(null)}>
               Cancelar
@@ -186,8 +188,8 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
         ) : (
           <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200" data-testid="lista-professores">
             {lista.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-usuario={p.usuario}>
-                <div className="min-w-0 flex-1">
+              <li key={p.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-x-4 px-4 py-3" data-usuario={p.usuario}>
+                <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                   <p className="font-semibold text-neutral-900">
                     {p.nome} {!p.ativo && <Selo>desativado</Selo>}
                   </p>
@@ -198,20 +200,17 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
                     {p.turmas.length === 0 ? <span className="text-xs text-laranja-600">sem turmas liberadas</span> : ordenarTurmas(p.turmas).map((t) => <Selo key={t.id} cor="ok">{t.nome}</Selo>)}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  <Botao
-                    variante="secundario"
-                    className="px-3 py-2"
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <BotaoEditar
+                    aria-label={`Editar ${p.nome}`}
                     onClick={() => {
                       setForm({ id: p.id, nome: p.nome, usuario: p.usuario, nascimento: "", turma_ids: p.turmas.map((t) => t.id), ativo: p.ativo });
                       setErro("");
                       setCriado(null);
                     }}
-                  >
-                    Editar
-                  </Botao>
+                  />
                   <Botao variante={p.ativo ? "perigo" : "secundario"} className="px-3 py-2" onClick={() => alternarAtivo(p)}>
-                    {p.ativo ? "Desativar" : "Reativar"}
+                    <Icone nome={p.ativo ? "x" : "check"} /> {p.ativo ? "Desativar" : "Reativar"}
                   </Botao>
                 </div>
               </li>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/frequencia/api";
 import { addDias, diaSemana, diaSemanaCurto, fmtData, fmtDiaMes, fmtHora, hojeBR } from "@/lib/frequencia/datas";
 import { ordenarTurmas, type Painel } from "@/lib/frequencia/tipos";
+import Icone from "../icones";
 import { Aviso, Botao, Card, Kpi, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
 import VerChamada, { type Alvo } from "./VerChamada";
 
@@ -61,11 +62,11 @@ export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Botao variante="secundario" className="px-3" aria-label="Dia anterior" onClick={() => setData(addDias(data, -1))}>
-              ‹
+              <Icone nome="esquerda" />
             </Botao>
             <input type="date" className={`${campo} campo-data w-auto!`} value={data} max={hoje} onClick={(e) => e.currentTarget.showPicker?.()} onChange={(e) => e.target.value && setData(e.target.value)} aria-label="Escolher o dia" />
             <Botao variante="secundario" className="px-3" aria-label="Próximo dia" disabled={data >= hoje} onClick={() => setData(addDias(data, 1))}>
-              ›
+              <Icone nome="direita" />
             </Botao>
             {data !== hoje && (
               <Botao variante="fantasma" onClick={() => setData(hoje)}>
@@ -81,7 +82,7 @@ export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e
           <p className="font-semibold text-genoma-900">Precisa de um relatório?</p>
           <p className="text-sm text-neutral-600">Do dia (todas as turmas) ou da semana (por turma ou todas), pronto para imprimir ou salvar em PDF.</p>
         </div>
-        <Botao onClick={() => onRelatorios(data)}>Gerar relatórios →</Botao>
+        <Botao onClick={() => onRelatorios(data)}><Icone nome="relatorio" /> Gerar relatórios</Botao>
       </Card>
 
       {carregando && !p && <Spinner texto="Carregando o painel…" />}
@@ -91,11 +92,11 @@ export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e
           {!p.util && <Aviso tipo="alerta"><strong>{p.motivo}</strong>: não há aula neste dia, então ninguém precisa lançar frequência.</Aviso>}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Kpi rotulo="Lançadas" valor={`${k.lancadas}/${k.esperadas}`} detalhe="chamadas do dia" cor={p.util && k.pendentes > 0 ? "alerta" : "ok"} />
-            <Kpi rotulo="Pendentes" valor={p.util ? k.pendentes : "—"} detalhe="ainda sem lançamento" cor={p.util && k.pendentes > 0 ? "erro" : "ok"} />
-            <Kpi rotulo="Presença" valor={k.percentual_presenca === null ? "—" : `${k.percentual_presenca}%`} detalhe={`${k.presentes} presentes`} cor="ok" />
-            <Kpi rotulo="Faltas" valor={k.faltas} detalhe={`${k.justificadas} justificadas`} cor={k.faltas ? "erro" : undefined} />
-            <Kpi rotulo="Alunos ativos" valor={k.alunos} detalhe={`${k.turmas} turmas · ${k.professores} professores`} />
+            <Kpi rotulo="Lançadas" icone="prancheta" valor={`${k.lancadas}/${k.esperadas}`} detalhe="chamadas do dia" cor={p.util && k.pendentes > 0 ? "alerta" : "ok"} />
+            <Kpi rotulo="Pendentes" icone="relogio" valor={p.util ? k.pendentes : "—"} detalhe="ainda sem lançamento" cor={p.util && k.pendentes > 0 ? "erro" : "ok"} />
+            <Kpi rotulo="Presença" icone="usuarioOk" valor={k.percentual_presenca === null ? "—" : `${k.percentual_presenca}%`} detalhe={`${k.presentes} presentes`} cor="ok" />
+            <Kpi rotulo="Faltas" icone="usuarioX" valor={k.faltas} detalhe={`${k.justificadas} justificadas`} cor={k.faltas ? "erro" : undefined} />
+            <Kpi rotulo="Alunos ativos" icone="usuarios" valor={k.alunos} detalhe={`${k.turmas} turmas · ${k.professores} professores`} />
           </div>
 
           {/* ------------------------------------------------------------ professores */}
@@ -133,7 +134,7 @@ export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e
                               key={t.id}
                               onClick={() => setAlvo({ professorId: pr.id, professor: pr.nome, turmaId: t.id, turma: t.nome, data })}
                               title="Ver o que foi lançado"
-                              className={`btn-hover rounded-lg border px-3 py-1.5 text-left text-xs ${t.lancada ? "border-genoma-500/30 bg-genoma-50 text-genoma-900 hover:border-genoma-500" : p.util ? "border-red-200 bg-red-50 text-red-700 hover:border-red-400" : "border-neutral-200 bg-neutral-50 text-neutral-500"}`}
+                              className={`btn-hover rounded-lg border px-3 py-2 text-left text-xs ${t.lancada ? "border-genoma-500/30 bg-genoma-50 text-genoma-900 hover:border-genoma-500" : p.util ? "border-red-200 bg-red-50 text-red-700 hover:border-red-400" : "border-neutral-200 bg-neutral-50 text-neutral-500"}`}
                             >
                               <strong>{t.nome}</strong>{" "}
                               {t.lancada ? `✓ ${fmtHora(t.atualizada_em)} · ${t.presentes}P ${t.faltas}F ${t.justificadas}J` : p.util ? "✗ não lançou" : "—"}
@@ -147,7 +148,7 @@ export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e
                               onClick={() => onAgir({ professorId: pr.id, turmaId: pr.turmas.find((t) => !t.lancada)?.id, data })}
                               className="btn-hover rounded-lg border border-laranja-500 px-3 py-1.5 text-xs font-bold text-laranja-700 hover:bg-laranja-50"
                             >
-                              Lançar por ele
+                              <Icone nome="agir" className="size-3.5" /> Lançar por ele
                             </button>
                           )}
                         </div>
