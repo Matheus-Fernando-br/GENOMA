@@ -198,3 +198,28 @@ export function ordemTurma(t: { nome: string; serie?: string | null }): number {
 export function ordenarTurmas<T extends { nome: string; serie?: string | null }>(l: T[]): T[] {
   return [...l].sort((a, b) => ordemTurma(a) - ordemTurma(b) || a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
 }
+
+export interface FichaAluno {
+  aluno: {
+    id: string;
+    nome: string;
+    matricula: string | null;
+    ativo: boolean;
+    entrada_em: string;
+    saida_em: string | null;
+    turma: { id: string; nome: string; serie: string | null; turno: string | null; curso: string | null; ano_letivo: number | null } | null;
+  };
+  de: string;
+  ate: string;
+  resumo: { dias_letivos: number; presentes: number; faltas: number; justificadas: number; parciais: number; sem_registro: number; percentual: number | null };
+  dias: Array<{
+    data: string;
+    util: boolean;
+    sem_aula: string | null;
+    status: Celula;
+    turma: string | null;
+    professores: string[];
+    observacoes: string[];
+    por_coordenacao: boolean;
+  }>;
+}

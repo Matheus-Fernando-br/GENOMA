@@ -463,3 +463,22 @@ describe("relatório do dia para o professor", () => {
     assert.equal((await call("GET", "/relatorio-dia")).status, 401);
   });
 });
+
+describe("ficha de frequência do aluno", () => {
+  test("mostra dia a dia, totais e dados da turma", async () => {
+    const coord = (await login("coordenacao", "NovaSenha123")).token;
+    const alunos = (await call("GET", "/coord/alunos?situacao=todos&limite=500", { token: coord })).json.itens;
+    // quem faltou em 11/12 (lançado em "agir como"): o primeiro aluno da turma 701 por ordem de nome
+    const f = await call("GET", `/coord/alunos/${alunos.find((a: any) => a.turma === "701" && a.nome.startsWith("ANA")).id}/frequencia?de=2026-12-07&ate=2026-12-18`, { token: coord });
+    assert.equal(f.status, 200);
+    assert.equal(f.json.aluno.turma.nome, "701");
+    const dia = f.json.dias.find((d: any) => d.data === "2026-12-11");
+    assert.ok(["F", "J", "P"].includes(dia.status));
+    assert.equal(dia.por_coordenacao, true);
+    assert.ok(f.json.resumo.dias_letivos >= 1);
+    assert.ok(f.json.dias.every((d: any) => d.data >= "2026-12-07" && d.data <= "2026-12-18"));
+    assert.equal(f.json.dias.some((d: any) => d.data === "2026-12-12"), false); // sábado sem lançamento não aparece
+    assert.equal((await call("GET", `/coord/alunos/${f.json.aluno.id}/frequencia?de=2026-12-18&ate=2026-12-07`, { token: coord })).status, 400);
+    assert.equal((await call("GET", `/coord/alunos/${f.json.aluno.id}/frequencia`, {})).status, 401);
+  });
+});

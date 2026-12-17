@@ -41,3 +41,17 @@ export function fmtHora(ts: string | null): string {
 export function fmtDataHora(ts: string | Date): string {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" }).format(new Date(ts));
 }
+
+/** "2026-12" → primeiro e último dia do mês. */
+export function limitesDoMes(ym: string): { de: string; ate: string } {
+  const [y, m] = ym.split("-").map(Number);
+  const de = `${y}-${String(m).padStart(2, "0")}-01`;
+  const ate = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  return { de, ate };
+}
+
+/** Segunda a sexta da semana de `s`. */
+export function limitesDaSemana(s: string): { de: string; ate: string } {
+  const seg = segundaDe(s);
+  return { de: seg, ate: addDias(seg, 4) };
+}

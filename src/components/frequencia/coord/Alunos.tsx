@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/frequencia/api";
 import { fmtData } from "@/lib/frequencia/datas";
 import { rotuloTurma, type AlunoAdmin, type TurmaAdmin } from "@/lib/frequencia/tipos";
+import FichaAluno from "./FichaAluno";
 import { Aviso, Botao, Card, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
 
 const POR_PAGINA = 50;
 
 export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: TurmaAdmin[]; versao: number; onMudou: () => void; onErro: (e: unknown) => void }) {
+  const [ficha, setFicha] = useState<{ id: string; nome: string } | null>(null);
   const [turmaId, setTurmaId] = useState("");
   const [busca, setBusca] = useState("");
   const [buscaAplicada, setBuscaAplicada] = useState("");
@@ -62,11 +64,12 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
   const turmasAtivas = turmas.filter((t) => t.ativa);
 
   return (
+    <>
     <Card className="p-4 sm:p-5">
       <Titulo acao={!novo && <Botao variante="secundario" onClick={() => setNovo({ nome: "", matricula: "", turma_id: turmaId || turmasAtivas[0]?.id || "" })} disabled={turmasAtivas.length === 0}>+ Adicionar aluno</Botao>}>
         Alunos
       </Titulo>
-      <p className="mt-1 text-sm text-neutral-600">Quem sai da escola ou da lista fica <strong>inativo</strong> e a frequência dele continua guardada.</p>
+      <p className="mt-1 text-sm text-neutral-600">Clique em um aluno para ver a frequência dele e emitir o relatório. Quem sai da escola ou da lista fica <strong>inativo</strong> e a frequência dele continua guardada.</p>
 
       {novo && (
         <form onSubmit={adicionar} className="mt-4 grid gap-3 rounded-xl border border-genoma-500/30 bg-genoma-50/40 p-4 sm:grid-cols-[2fr_1fr_1fr_auto]" aria-label="Novo aluno">
@@ -137,10 +140,15 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
                   {dados.itens.map((a) => (
-                    <tr key={a.id} className={a.ativo ? "" : "bg-neutral-50 text-neutral-500"}>
+                    <tr
+                      key={a.id}
+                      onClick={() => setFicha({ id: a.id, nome: a.nome })}
+                      title="Ver a frequência deste aluno"
+                      className={`group cursor-pointer transition-colors hover:bg-genoma-50 hover:shadow-[inset_3px_0_0_var(--color-genoma-500)] ${a.ativo ? "" : "bg-neutral-50 text-neutral-500"}`}
+                    >
                       <td className="px-3 py-2 tabular-nums">{a.matricula ?? "—"}</td>
-                      <td className="px-3 py-2 font-medium">{a.nome}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 font-medium">{a.nome} <span className="ml-1 text-xs font-semibold text-genoma-700 opacity-0 transition-opacity group-hover:opacity-100">ver ›</span></td>
+                      <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                         <select
                           className="rounded-md border border-transparent bg-transparent py-1 pr-6 pl-1 text-sm hover:border-neutral-300"
                           value={a.turma_id ?? ""}
@@ -156,7 +164,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
                         </select>
                       </td>
                       <td className="px-3 py-2">{a.ativo ? <Selo cor="ok">ativo</Selo> : <Selo>saiu {a.saida_em ? fmtData(a.saida_em) : ""}</Selo>}</td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => window.confirm(a.ativo ? `Tirar ${a.nome} das chamadas? O histórico dele(a) é mantido.` : `Voltar ${a.nome} para as chamadas?`) && mudar(a, { ativo: !a.ativo })}
@@ -187,5 +195,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
         )}
       </div>
     </Card>
+    <FichaAluno alunoId={ficha?.id ?? null} nome={ficha?.nome ?? ""} onFechar={() => setFicha(null)} onErro={onErro} />
+    </>
   );
 }

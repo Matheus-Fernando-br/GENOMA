@@ -407,6 +407,83 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
   });
 
   /* ============================================================================== alunos */
+  /* ================================================================== ficha de frequência de um aluno */
+  app.get("/coord/alunos/:id/frequencia", coord, async (req) => {
+    const { id } = z.object({ id: Uuid }).parse(req.params);
+    const hoje = hojeBR();
+    const q = z.object({ de: Data.optional(), ate: Data.optional() }).parse(req.query);
+    const ate = q.ate ?? hoje;
+    const de = q.de ?? addDays(ate, -29);
+    if (de > ate) throw bad("A data inicial precisa ser anterior à final.");
+    if (addDays(de, 400) < ate) throw bad("Escolha um período de no máximo 13 meses.");
+
+    const [a] = await db.query<{
+      id: string; nome: string; matricula: string | null; ativo: boolean; entrada_em: string; saida_em: string | null;
+      turma_id: string | null; turma: string | null; serie: string | null; turno: string | null; curso: string | null; ano_letivo: number | null;
+    }>(
+      `select a.id, a.nome, a.matricula, a.ativo, a.entrada_em, a.saida_em, a.turma_id,
+              t.nome as turma, t.serie, t.turno, t.curso, t.ano_letivo
+         from alunos a left join turmas t on t.id = a.turma_id where a.id = $1`,
+      [id],
+    );
+    if (!a) throw notFound("Aluno não encontrado.");
+
+    const regs = await db.query<{ data: string; status: string; observacao: string | null; turma: string; professor: string; por_coord: string | null }>(
+      `select c.data, p.status::text as status, p.observacao, t.nome as turma, u.nome as professor, cu.nome as por_coord
+         from presencas p
+         join chamadas c on c.id = p.chamada_id
+         join turmas t on t.id = c.turma_id
+         join usuarios u on u.id = c.professor_id
+         left join usuarios cu on cu.id = c.lancada_por
+        where p.aluno_id = $1 and c.data between $2 and $3
+        order by c.data, u.nome`,
+      [id, de, ate],
+    );
+    const folgas = await db.query<{ data: string; motivo: string }>("select data, motivo from dias_sem_aula where data between $1 and $2", [de, ate]);
+    const folga = new Map(folgas.map((f) => [f.data, f.motivo]));
+
+    const dias: Array<{
+      data: string; util: boolean; sem_aula: string | null; status: "P" | "F" | "J" | "*" | null;
+      turma: string | null; professores: string[]; observacoes: string[]; por_coordenacao: boolean;
+    }> = [];
+    const resumo = { dias_letivos: 0, presentes: 0, faltas: 0, justificadas: 0, parciais: 0, sem_registro: 0, percentual: null as number | null };
+    for (let d = de; d <= ate; d = addDays(d, 1)) {
+      const mine = regs.filter((r) => r.data === d);
+      const util = !fimDeSemana(d) && !folga.has(d);
+      // sem lançamento: fins de semana e dias fora do período em que o aluno esteve na escola não aparecem
+      if (!mine.length && (fimDeSemana(d) || d < a.entrada_em || (a.saida_em && d > a.saida_em))) continue;
+      const status = mine.length ? classe(mine.map((r) => r.status)) : null;
+      dias.push({
+        data: d,
+        util,
+        sem_aula: fimDeSemana(d) ? "Fim de semana" : (folga.get(d) ?? null),
+        status,
+        turma: mine[0]?.turma ?? null,
+        professores: [...new Set(mine.map((r) => r.professor))],
+        observacoes: mine.map((r) => r.observacao).filter((x): x is string => Boolean(x)),
+        por_coordenacao: mine.some((r) => r.por_coord),
+      });
+      if (status === "P") resumo.presentes++;
+      else if (status === "F") resumo.faltas++;
+      else if (status === "J") resumo.justificadas++;
+      else if (status === "*") resumo.parciais++;
+      else if (util && d <= hoje) resumo.sem_registro++;
+    }
+    resumo.dias_letivos = resumo.presentes + resumo.faltas + resumo.justificadas + resumo.parciais;
+    resumo.percentual = resumo.dias_letivos ? Math.round(((resumo.presentes + resumo.parciais * 0.5) / resumo.dias_letivos) * 100) : null;
+
+    return {
+      aluno: {
+        id: a.id, nome: a.nome, matricula: a.matricula, ativo: a.ativo, entrada_em: a.entrada_em, saida_em: a.saida_em,
+        turma: a.turma_id ? { id: a.turma_id, nome: a.turma, serie: a.serie, turno: a.turno, curso: a.curso, ano_letivo: a.ano_letivo } : null,
+      },
+      de,
+      ate,
+      resumo,
+      dias,
+    };
+  });
+
   app.get("/coord/alunos", coord, async (req) => {
     const q = z
       .object({
