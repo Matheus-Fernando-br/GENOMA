@@ -122,7 +122,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
           <option value="">Todas as turmas</option>
           {turmas.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.nome} — {rotuloTurma({ nome: "", serie: t.serie, turno: t.turno }).replace(/^ · /, "")}
+              {rotuloTurma(t)}
             </option>
           ))}
         </select>
@@ -256,7 +256,7 @@ export default function Alunos({ turmas, versao, onMudou, onErro }: { turmas: Tu
             <Botao variante="fantasma" onClick={() => { setEdicao(null); setErroEdicao(""); }}>
               Cancelar
             </Botao>
-            <Botao type="submit" disabled={salvandoEdicao || edicao.nome.trim().length < 3}>
+            <Botao type="submit" disabled={salvandoEdicao}>
               <Icone nome="salvar" /> {salvandoEdicao ? "Salvando…" : "Salvar"}
             </Botao>
           </div>

@@ -15,7 +15,6 @@ const STATUS = {
   sem_aula: { texto: "Sem aula", cor: "neutro" },
   sem_turma: { texto: "Sem turma liberada", cor: "neutro" },
 } as const;
-const ORDEM = { pendente: 0, parcial: 1, sem_turma: 2, ok: 3, sem_aula: 4 } as const;
 
 export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e: unknown) => void; onAgir: (a: { professorId: string; turmaId?: string; data: string }) => void; onRelatorios: (data: string) => void }) {
   const hoje = hojeBR();
@@ -48,7 +47,7 @@ export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e
   }, [carregar, data, hoje]);
 
   const k = p?.kpis;
-  const profs = [...(p?.professores ?? [])].filter((x) => !soPendentes || x.status === "pendente" || x.status === "parcial").sort((a, b) => ORDEM[a.status] - ORDEM[b.status] || a.nome.localeCompare(b.nome, "pt-BR"));
+  const profs = [...(p?.professores ?? [])].filter((x) => !soPendentes || x.status === "pendente" || x.status === "parcial").sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   return (
     <div className="space-y-5">

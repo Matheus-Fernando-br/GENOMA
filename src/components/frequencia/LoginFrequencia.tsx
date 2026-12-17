@@ -1,5 +1,6 @@
 "use client";
 
+import { irParaCampo } from "@/lib/frequencia/foco";
 import Icone from "./icones";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -36,6 +37,12 @@ export default function LoginFrequencia() {
 
   async function entrar(e: FormEvent) {
     e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    if (!usuario.trim() || !senha) {
+      setErro(!usuario.trim() ? "Informe o usuário." : "Informe a senha.");
+      irParaCampo(form.querySelector<HTMLInputElement>(!usuario.trim() ? 'input[autocomplete="username"]' : 'input[autocomplete="current-password"]'));
+      return;
+    }
     setErro("");
     setEnviando(true);
     try {
@@ -99,7 +106,7 @@ export default function LoginFrequencia() {
 
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
 
-          <Botao type="submit" className="w-full py-3" disabled={enviando || !usuario.trim() || !senha}>
+          <Botao type="submit" className="w-full py-3" disabled={enviando}>
             <Icone nome="sair" className="size-4 rotate-180" /> {enviando ? "Entrando…" : "Entrar"}
           </Botao>
         </form>

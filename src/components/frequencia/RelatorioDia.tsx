@@ -93,7 +93,7 @@ function Documento({ d, por, geradoEm }: { d: Dados; por: string; geradoEm: Date
                 )}
                 {t.divergentes.length > 0 && (
                   <p>
-                    <span className="font-semibold text-neutral-700">Status diferente entre professores ({t.divergentes.length}): </span>
+                    <span className="font-semibold text-neutral-700">{t.divergentes.length === 1 ? "Não lançado" : "Não lançados"} ({t.divergentes.length}): </span>
                     {t.divergentes.map((a) => a.nome).join("; ")}
                   </p>
                 )}

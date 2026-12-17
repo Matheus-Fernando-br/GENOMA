@@ -79,7 +79,7 @@ function Documento({ f, por, geradoEm }: { f: Ficha; por: string; geradoEm: Date
         </thead>
         <tbody>
           {f.dias.map((d, i) => {
-            const s = situacao(d.status, d.util || d.sem_aula === null ? null : d.sem_aula);
+            const s = d.status === "*" ? { texto: "Não lançado", cor: "neutro" as const } : situacao(d.status, d.util || d.sem_aula === null ? null : d.sem_aula);
             return (
               <tr key={d.data} className={i % 2 ? "bg-neutral-50" : ""}>
                 <td className="border border-neutral-300 px-2 py-[3px] tabular-nums">

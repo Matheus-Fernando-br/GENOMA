@@ -167,8 +167,8 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
                   <label key={t.id} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${form.turma_ids.includes(t.id) ? "border-genoma-500 bg-white" : "border-neutral-300 bg-white/60"}`}>
                     <input type="checkbox" className="size-4 accent-genoma-500" checked={form.turma_ids.includes(t.id)} onChange={() => alternarTurma(t.id)} />
                     <span>
-                      <strong>{t.nome}</strong>
-                      <span className="block text-xs text-neutral-500">{rotuloTurma({ nome: "", serie: t.serie, turno: t.turno }).replace(/^ · /, "")}</span>
+                      <strong>{t.serie || t.nome}</strong>
+                      <span className="block text-xs text-neutral-500">{t.turno ? t.turno.charAt(0) + t.turno.slice(1).toLowerCase() : ""}</span>
                     </span>
                   </label>
                 ))}

@@ -184,3 +184,20 @@ body {
 }
 .campo-data::-webkit-calendar-picker-indicator { cursor: pointer; border-radius: 4px; padding: 2px; transition: background-color 150ms ease; }
 .campo-data::-webkit-calendar-picker-indicator:hover { background-color: rgb(1 153 86 / 0.15); }
+
+/* campo que precisa ser preenchido: sacode levemente e acende a borda */
+@keyframes campo-sacode {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.campo-destaque {
+  animation: campo-sacode 420ms ease-in-out;
+  border-color: var(--color-laranja-500) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-laranja-500) 30%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .campo-destaque { animation: none; }
+}

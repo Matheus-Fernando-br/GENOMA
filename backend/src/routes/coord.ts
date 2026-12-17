@@ -7,6 +7,7 @@ import { bad, notFound } from "../errors.ts";
 import { aplicarPlano, montarPlano, resumir, type Escopo } from "../import/plano.ts";
 import { interpretarLinhas, type ParseResult } from "../import/parse.ts";
 import { linhasDoPdf } from "../import/pdf.ts";
+import { carregarResolucoes } from "../resolucoes.ts";
 import { norm, normUsuario, sugerirUsuario } from "../text.ts";
 
 const Uuid = z.string().uuid("Identificador inválido.");
@@ -79,6 +80,9 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       [periodo],
     );
 
+    const resDias = await carregarResolucoes(db, [...periodo].sort()[0], [...periodo].sort().at(-1)!);
+    const efetivo = (r: { aluno_id: string; data: string; st: string[] }) => resDias.get(`${r.aluno_id}|${r.data}`)?.status ?? classe(r.st);
+
     const cham = (d: string, t: string, p: string) => chamadas.find((c) => c.data === d && c.turma_id === t && c.professor_id === p);
 
     // professores
@@ -117,7 +121,7 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
     // totais do dia (aluno a aluno, sem contar duas vezes quem teve duas chamadas)
     const dosDia = alunoDia.filter((r) => r.data === data);
     const conta = { P: 0, F: 0, J: 0, "*": 0 };
-    for (const r of dosDia) conta[classe(r.st)] += 1;
+    for (const r of dosDia) conta[efetivo(r)] += 1;
     const registrados = dosDia.length;
 
     // turmas
@@ -132,7 +136,7 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
     const turmasPainel = turmas.map((t) => {
       const regs = dosDia.filter((r) => r.turma_id === t.id);
       const c = { P: 0, F: 0, J: 0, "*": 0 };
-      for (const r of regs) c[classe(r.st)] += 1;
+      for (const r of regs) c[efetivo(r)] += 1;
       return {
         id: t.id,
         nome: t.nome,
@@ -154,7 +158,7 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       const lancadas = esperados.filter((e) => cham(d, e.turma_id, e.prof_id)).length;
       const regs = alunoDia.filter((r) => r.data === d);
       const c = { P: 0, F: 0, J: 0, "*": 0 };
-      for (const r of regs) c[classe(r.st)] += 1;
+      for (const r of regs) c[efetivo(r)] += 1;
       return {
         data: d,
         util,
@@ -166,16 +170,25 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
 
     // alunos com mais faltas nos últimos 30 dias
     const atencao = await db.query<{ id: string; nome: string; turma: string | null; faltas: number; justificadas: number }>(
-      `select a.id, a.nome, t.nome as turma,
-              count(distinct c.data) filter (where p.status = 'F')::int as faltas,
-              count(distinct c.data) filter (where p.status = 'J')::int as justificadas
-         from presencas p
-         join chamadas c on c.id = p.chamada_id
-         join alunos a on a.id = p.aluno_id
+      `with dia as (
+         select p.aluno_id, c.data,
+                case when r.status is not null then r.status::text
+                     when count(distinct p.status) = 1 then min(p.status::text) else '*' end as st
+           from presencas p
+           join chamadas c on c.id = p.chamada_id
+           left join resolucoes_dia r on r.aluno_id = p.aluno_id and r.data = c.data
+          where c.data between $1 and $2
+          group by p.aluno_id, c.data, r.status
+       )
+       select a.id, a.nome, t.nome as turma,
+              count(*) filter (where d.st = 'F')::int as faltas,
+              count(*) filter (where d.st = 'J')::int as justificadas
+         from dia d
+         join alunos a on a.id = d.aluno_id
          left join turmas t on t.id = a.turma_id
-        where c.data between $1 and $2 and a.ativo
+        where a.ativo
         group by a.id, a.nome, t.nome
-       having count(distinct c.data) filter (where p.status = 'F') > 0
+       having count(*) filter (where d.st = 'F') > 0
         order by faltas desc, a.nome
         limit 10`,
       [addDays(data, -30), data],
@@ -241,12 +254,13 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       "select turma_id, count(*)::int as total from alunos where ativo and turma_id is not null group by turma_id",
     );
     const total = new Map(totais.map((t) => [t.turma_id, t.total]));
+    const resHoje = await carregarResolucoes(db, data, data);
 
     const saida = turmas.map((t) => {
       const mine = linhas.filter((l) => l.turma_id === t.id);
-      const porAluno = new Map<string, { nome: string; st: string[]; obs: string[] }>();
+      const porAluno = new Map<string, { nome: string; st: string[]; obs: string[]; res: "P" | "F" | "J" | null }>();
       for (const l of mine) {
-        const x = porAluno.get(l.aluno_id) ?? { nome: l.aluno, st: [], obs: [] };
+        const x = porAluno.get(l.aluno_id) ?? { nome: l.aluno, st: [], obs: [], res: resHoje.get(`${l.aluno_id}|${data}`)?.status ?? null };
         x.st.push(l.status);
         if (l.observacao) x.obs.push(l.observacao);
         porAluno.set(l.aluno_id, x);
@@ -256,7 +270,7 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       const divergentes: Array<{ nome: string }> = [];
       let presentes = 0;
       for (const a of porAluno.values()) {
-        const c = classe(a.st);
+        const c = a.res ?? classe(a.st);
         if (c === "P") presentes++;
         else if (c === "F") faltas.push({ nome: a.nome });
         else if (c === "J") justificadas.push({ nome: a.nome, observacao: a.obs[0] ?? null });
@@ -446,6 +460,7 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
         order by c.data, u.nome`,
       [id, de, ate],
     );
+    const resAluno = await carregarResolucoes(db, de, ate);
     const folgas = await db.query<{ data: string; motivo: string }>("select data, motivo from dias_sem_aula where data between $1 and $2", [de, ate]);
     const folga = new Map(folgas.map((f) => [f.data, f.motivo]));
 
@@ -453,6 +468,7 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       data: string; util: boolean; sem_aula: string | null; status: "P" | "F" | "J" | "*" | null;
       turma: string | null; professores: string[]; observacoes: string[]; por_coordenacao: boolean;
       registros: Array<{ professor: string; disciplina: string | null; turma: string; status: string; observacao: string | null; hora: string; por_coordenacao: string | null }>;
+      resolucao: { status: string; motivo: string; por: string | null } | null;
     }> = [];
     const resumo = { dias_letivos: 0, presentes: 0, faltas: 0, justificadas: 0, parciais: 0, sem_registro: 0, percentual: null as number | null };
     for (let d = de; d <= ate; d = addDays(d, 1)) {
@@ -460,7 +476,8 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       const util = !fimDeSemana(d) && !folga.has(d);
       // sem lançamento: fins de semana e dias fora do período em que o aluno esteve na escola não aparecem
       if (!mine.length && (d > hoje || fimDeSemana(d) || d < a.entrada_em || (a.saida_em && d > a.saida_em))) continue;
-      const status = mine.length ? classe(mine.map((r) => r.status)) : null;
+      const resolvida = resAluno.get(`${id}|${d}`) ?? null;
+      const status = mine.length ? (resolvida?.status ?? classe(mine.map((r) => r.status))) : null;
       dias.push({
         data: d,
         util,
@@ -470,6 +487,7 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
         professores: [...new Set(mine.map((r) => r.professor))],
         observacoes: mine.map((r) => r.observacao).filter((x): x is string => Boolean(x)),
         por_coordenacao: mine.some((r) => r.por_coord),
+        resolucao: resolvida && mine.length ? { status: resolvida.status, motivo: resolvida.motivo, por: resolvida.por } : null,
         registros: mine.map((r) => ({ professor: r.professor, disciplina: r.disciplina, turma: r.turma, status: r.status, observacao: r.observacao, hora: r.hora, por_coordenacao: r.por_coord })),
       });
       if (status === "P") resumo.presentes++;
@@ -526,7 +544,39 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       if (!mapa.has(k)) mapa.set(k, { aluno_id: r.aluno_id, aluno: r.aluno, turma: r.turma, data: r.data, registros: [] });
       mapa.get(k)!.registros.push({ professor: r.professor, disciplina: r.disciplina, turma: r.turma_chamada, status: r.status, hora: r.hora, observacao: r.observacao });
     }
-    return { de, ate, itens: [...mapa.values()] };
+    const resolvidas = await carregarResolucoes(db, de, ate);
+    const itens = [...mapa.values()].map((i) => ({ ...i, resolucao: resolvidas.get(`${i.aluno_id}|${i.data}`) ?? null }));
+    return { de, ate, itens };
+  });
+
+  /** A coordenação decide o status final do dia. Os registros dos professores permanecem intactos. */
+  app.post("/coord/divergencias/resolver", coord, async (req) => {
+    const b = z
+      .object({
+        aluno_id: Uuid,
+        data: Data,
+        status: z.enum(["P", "F", "J"]),
+        motivo: z.string().trim().min(5, "Informe o motivo da decisão (mínimo 5 letras).").max(300),
+      })
+      .parse(req.body);
+    const [tem] = await db.query<{ n: number }>(
+      "select count(*)::int as n from presencas p join chamadas c on c.id = p.chamada_id where p.aluno_id = $1 and c.data = $2",
+      [b.aluno_id, b.data],
+    );
+    if (!tem || tem.n === 0) throw notFound("Não há registro deste aluno neste dia.");
+    await db.query(
+      `insert into resolucoes_dia (aluno_id, data, status, motivo, resolvido_por) values ($1, $2, $3, $4, $5)
+       on conflict (aluno_id, data) do update set status = excluded.status, motivo = excluded.motivo,
+         resolvido_por = excluded.resolvido_por, criado_em = now()`,
+      [b.aluno_id, b.data, b.status, b.motivo, req.sessao!.id],
+    );
+    return { ok: true };
+  });
+
+  app.post("/coord/divergencias/desfazer", coord, async (req) => {
+    const b = z.object({ aluno_id: Uuid, data: Data }).parse(req.body);
+    await db.query("delete from resolucoes_dia where aluno_id = $1 and data = $2", [b.aluno_id, b.data]);
+    return { ok: true };
   });
 
   app.get("/coord/alunos", coord, async (req) => {

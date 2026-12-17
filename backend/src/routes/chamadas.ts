@@ -1,3 +1,4 @@
+import { carregarResolucoes } from "../resolucoes.ts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { exigir, type Contexto } from "../app.ts";
@@ -210,12 +211,15 @@ export function rotasChamadas(app: FastifyInstance, ctx: Contexto) {
       porAlunoDia.set(k, [...(porAlunoDia.get(k) ?? []), l.status]);
     }
     const diasComRegistro = new Set(linhas.map((l) => l.data));
+    const resSemana = await carregarResolucoes(ctx.db, ini, fim);
 
     const linhasAlunos = alunos.map((a) => {
       const celulas: Record<string, Cel> = {};
       let P = 0, F = 0, J = 0, parcial = 0;
       for (const d of dias) {
-        const c = celula(porAlunoDia.get(`${a.id}|${d}`) ?? []);
+        const bruto = celula(porAlunoDia.get(`${a.id}|${d}`) ?? []);
+        // divergência sem decisão da coordenação conta como "não lançado"; com decisão vale o status definido
+        const c: Cel = bruto === "*" ? (resSemana.get(`${a.id}|${d}`)?.status ?? null) : (resSemana.get(`${a.id}|${d}`)?.status ?? bruto);
         celulas[d] = c;
         if (c === "P") P++;
         else if (c === "F") F++;

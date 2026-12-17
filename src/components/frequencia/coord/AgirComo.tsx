@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/frequencia/api";
 import { ordenarTurmas, type Professor, type TurmaAdmin } from "@/lib/frequencia/tipos";
 import LancarChamada from "../LancarChamada";
@@ -27,6 +27,13 @@ export default function AgirComo({ turmas, pre, onErro }: { turmas: TurmaAdmin[]
   }, [pre?.professorId]);
 
   const prof = profs?.find((p) => p.id === profId);
+  const areaRef = useRef<HTMLDivElement>(null);
+  // ao escolher o professor, desce a tela até a chamada para ficar claro onde continuar
+  useEffect(() => {
+    if (!prof?.id) return;
+    const t = window.setTimeout(() => areaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    return () => window.clearTimeout(t);
+  }, [prof?.id]);
   const turmasDele = useMemo(
     () =>
       ordenarTurmas(
@@ -71,7 +78,7 @@ export default function AgirComo({ turmas, pre, onErro }: { turmas: TurmaAdmin[]
                   }`}
                 >
                   <span className="block font-bold">{p.nome}</span>
-                  <span className="block text-xs text-neutral-500">{p.turmas.length ? ordenarTurmas(p.turmas).map((t) => t.nome).join(", ") : "sem turma liberada"}</span>
+                  <span className="block text-xs text-neutral-500">{p.turmas.length ? ordenarTurmas(p.turmas).map((t) => turmas.find((x) => x.id === t.id)?.serie || t.nome).join(", ") : "sem turma liberada"}</span>
                 </button>
               ))}
             </div>
@@ -80,7 +87,7 @@ export default function AgirComo({ turmas, pre, onErro }: { turmas: TurmaAdmin[]
       </Card>
 
       {prof && (
-        <div key={prof.id} className="anim-sobe space-y-5">
+        <div key={prof.id} ref={areaRef} className="anim-sobe scroll-mt-32 space-y-5">
           <Aviso tipo="alerta">
             Você está agindo como <strong>{prof.nome}</strong>. Tudo o que salvar aqui conta como lançamento dele e fica marcado como feito pela coordenação.
           </Aviso>

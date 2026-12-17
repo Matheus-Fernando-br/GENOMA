@@ -102,7 +102,7 @@ function Documento({ d, por, geradoEm }: { d: Dados; por: string; geradoEm: Date
           </p>
         )}
         <p className="text-neutral-500">
-          P = presente · F = falta · J = falta justificada · * = professores lançaram status diferentes no dia · — = sem lançamento
+          P = presente · F = falta · J = falta justificada · — = sem lançamento
         </p>
       </div>
 

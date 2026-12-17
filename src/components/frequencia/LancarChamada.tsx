@@ -1,8 +1,9 @@
 "use client";
 
+import { irParaCampo } from "@/lib/frequencia/foco";
 import Icone from "./icones";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/frequencia/api";
 import { addDias, diaSemana, fmtData, fmtHora, hojeBR } from "@/lib/frequencia/datas";
 import { rotuloTurma, type FichaChamada, type Status, type Turma } from "@/lib/frequencia/tipos";
@@ -109,9 +110,14 @@ export default function LancarChamada({
   }, [ficha, status]);
 
   const motivoOk = !agindo || motivo.trim().length >= 5;
+  const motivoRef = useRef<HTMLInputElement>(null);
 
   async function salvar() {
     if (!ficha) return;
+    if (!motivoOk) {
+      irParaCampo(motivoRef.current);
+      return;
+    }
     setSalvando(true);
     setErro("");
     try {
@@ -221,6 +227,7 @@ export default function LancarChamada({
           </label>
           <input
             id="motivo"
+            ref={motivoRef}
             className={`${campo} mt-2`}
             value={motivo}
             maxLength={300}
@@ -345,7 +352,7 @@ export default function LancarChamada({
               {ok ? (
                 <strong className="text-genoma-700">✓ {ok}</strong>
               ) : !motivoOk ? (
-                <span className="font-semibold text-laranja-700">Informe o motivo para poder salvar.</span>
+                <button type="button" onClick={() => irParaCampo(motivoRef.current)} className="font-semibold text-laranja-700 underline underline-offset-2">Informe o motivo para poder salvar.</button>
               ) : sujo || !ficha.lancada ? (
                 "Chamada ainda não salva."
               ) : (
@@ -365,7 +372,7 @@ export default function LancarChamada({
               >
                 <Icone nome="calendario" /> Relatório semanal
               </Link>
-              <Botao className="order-first col-span-2 py-3 sm:order-none sm:py-2.5" onClick={salvar} disabled={salvando || dataFutura || !motivoOk || (!sujo && ficha.lancada)}>
+              <Botao className="order-first col-span-2 py-3 sm:order-none sm:py-2.5" onClick={salvar} disabled={salvando || dataFutura || (!sujo && ficha.lancada && motivoOk)}>
                 <Icone nome="salvar" /> {salvando ? "Salvando…" : ficha.lancada ? "Salvar alterações" : "Salvar chamada"}
               </Botao>
             </div>

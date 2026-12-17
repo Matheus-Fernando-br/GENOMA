@@ -1,4 +1,3 @@
-import { fmtHora } from "@/lib/frequencia/datas";
 import type { RegistroDia } from "@/lib/frequencia/tipos";
 import { Selo } from "../ui";
 
@@ -19,7 +18,7 @@ export default function RegistrosDia({ registros }: { registros: RegistroDia[] }
             <Selo cor={t.cor}>{t.texto}</Selo>
             <span className="font-semibold text-neutral-800">{r.professor}</span>
             {r.disciplina && <span className="text-neutral-500">({r.disciplina})</span>}
-            <span className="text-neutral-500">· turma {r.turma} · às {fmtHora(r.hora)}</span>
+            <span className="text-neutral-500">· turma {r.turma}</span>
             {r.por_coordenacao && <span className="text-laranja-700">· lançado pela coordenação</span>}
             {r.observacao && <span className="text-neutral-600">· “{r.observacao}”</span>}
           </li>

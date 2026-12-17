@@ -21,7 +21,7 @@ export const ROTULO: Record<string, { texto: string; cor: "ok" | "erro" | "alert
   P: { texto: "Presente", cor: "ok" },
   F: { texto: "Faltou", cor: "erro" },
   J: { texto: "Falta justificada", cor: "alerta" },
-  "*": { texto: "Divergente", cor: "neutro" },
+  "*": { texto: "Divergente (pendente)", cor: "neutro" },
 };
 export const situacao = (c: Celula, semAula: string | null) => (c ? ROTULO[c] : { texto: semAula ?? "Sem lançamento", cor: "neutro" as const });
 
@@ -171,7 +171,7 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
                             {d.professores.length > 0 && <>por {d.professores.join(", ")}{d.por_coordenacao && " (coordenação)"}</>}
                             {d.observacoes.length > 0 && <> · {d.observacoes.join(" · ")}</>}
                           </span>
-                          {d.registros.length > 0 && d.status !== "*" && (
+                          {d.registros.length > 0 && d.status !== "*" && !d.resolucao && (
                             <button
                               type="button"
                               onClick={() => setAbertos((a) => (a.includes(d.data) ? a.filter((x) => x !== d.data) : [...a, d.data]))}
@@ -182,7 +182,13 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
                             </button>
                           )}
                         </div>
-                        {d.registros.length > 0 && (d.status === "*" || abertos.includes(d.data)) && <RegistrosDia registros={d.registros} />}
+                        {d.resolucao && (
+                          <p className="mt-2 rounded-lg bg-genoma-50 px-3 py-2 text-xs text-genoma-900 ring-1 ring-genoma-500/20">
+                            <strong>Decisão da coordenação: {ROTULO[d.resolucao.status]?.texto ?? d.resolucao.status}</strong>
+                            {d.resolucao.por && <> · {d.resolucao.por}</>} — “{d.resolucao.motivo}”. Os registros dos professores abaixo continuam guardados.
+                          </p>
+                        )}
+                        {d.registros.length > 0 && (d.status === "*" || d.resolucao || abertos.includes(d.data)) && <RegistrosDia registros={d.registros} />}
                       </li>
                     );
                   })}

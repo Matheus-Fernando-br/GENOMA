@@ -12,7 +12,8 @@ export interface Turma {
 /** "701 · 7º Ano · Matutino" */
 export function rotuloTurma(t: { nome: string; serie?: string | null; turno?: string | null }): string {
   const turno = t.turno ? t.turno.charAt(0) + t.turno.slice(1).toLowerCase() : "";
-  return [t.nome, t.serie, turno].filter(Boolean).join(" · ");
+  // mostra a série (ex.: "6º Ano · Matutino"); o código interno (601, 41…) só aparece se a turma não tiver série
+  return [t.serie || t.nome, turno].filter(Boolean).join(" · ");
 }
 
 export interface FichaChamada {
@@ -211,12 +212,19 @@ export interface RegistroDia {
   por_coordenacao?: string | null;
 }
 
+export interface ResolucaoDia {
+  status: string;
+  motivo: string;
+  por: string | null;
+}
+
 export interface Divergencia {
   aluno_id: string;
   aluno: string;
   turma: string | null;
   data: string;
   registros: RegistroDia[];
+  resolucao: ResolucaoDia | null;
 }
 
 export interface FichaAluno {
@@ -242,5 +250,6 @@ export interface FichaAluno {
     observacoes: string[];
     por_coordenacao: boolean;
     registros: RegistroDia[];
+    resolucao: ResolucaoDia | null;
   }>;
 }

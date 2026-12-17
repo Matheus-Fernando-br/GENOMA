@@ -177,7 +177,7 @@ describe("fluxo completo: importação, professor, frequência e atualização t
     await call("PUT", "/chamadas", { token: prof2, body: { turma_id: t701, data: SEG, presencas: lista.alunos.map((a: any) => ({ aluno_id: a.id, status: a.nome.startsWith("ANA") ? "F" : "P" })) } });
     const rel = (await call("GET", `/turmas/${t701}/relatorio-semanal?data=${SEG}`, { token: prof })).json;
     const ana = rel.alunos.find((a: any) => a.nome.startsWith("ANA"));
-    assert.equal(ana.celulas[SEG], "*"); // um professor marcou presente, outro falta
+    assert.equal(ana.celulas[SEG], null); // divergência sem decisão da coordenação conta como não lançado
   });
 
   test("relatório semanal: segunda a sexta, totais e quem lançou", async () => {
@@ -528,5 +528,22 @@ describe("divergências entre professores", () => {
     assert.equal(f.dias[0].status, "*");
     assert.ok(f.dias[0].registros.length >= 2);
     assert.equal((await call("GET", `/coord/divergencias`, { token: tok1 })).status, 403);
+
+    // coordenação decide: o registro dos professores continua, mas o status final passa a valer
+    assert.equal((await call("POST", "/coord/divergencias/resolver", { token: coord, body: { aluno_id: alvo.id, data, status: "P", motivo: "ab" } })).status, 400); // motivo curto
+    assert.equal((await call("POST", "/coord/divergencias/resolver", { token: tok1, body: { aluno_id: alvo.id, data, status: "P", motivo: "Aluno estava na escola" } })).status, 403);
+    assert.equal((await call("POST", "/coord/divergencias/resolver", { token: coord, body: { aluno_id: alvo.id, data, status: "P", motivo: "Aluno estava na escola" } })).status, 200);
+    const d2 = (await call("GET", `/coord/divergencias?de=${data}&ate=${data}`, { token: coord })).json;
+    const it2 = d2.itens.find((x: any) => x.aluno_id === alvo.id);
+    assert.equal(it2.resolucao.status, "P");
+    assert.ok(it2.registros.some((r: any) => r.status === "F")); // registro do professor não é apagado
+    const f2 = (await call("GET", `/coord/alunos/${alvo.id}/frequencia?de=${data}&ate=${data}`, { token: coord })).json;
+    assert.equal(f2.dias[0].status, "P");
+    assert.equal(f2.dias[0].resolucao.status, "P");
+    const sem = (await call("GET", `/turmas/${t.id}/relatorio-semanal?data=${data}`, { token: coord })).json;
+    assert.equal(sem.alunos.find((a: any) => a.id === alvo.id).celulas[data], "P");
+    assert.equal((await call("POST", "/coord/divergencias/desfazer", { token: coord, body: { aluno_id: alvo.id, data } })).status, 200);
+    const sem2 = (await call("GET", `/turmas/${t.id}/relatorio-semanal?data=${data}`, { token: coord })).json;
+    assert.equal(sem2.alunos.find((a: any) => a.id === alvo.id).celulas[data], null);
   });
 });

@@ -8,7 +8,6 @@ import AreaShell from "./AreaShell";
 import AgirComo, { type PreAgir } from "./coord/AgirComo";
 import Alunos from "./coord/Alunos";
 import Conta from "./coord/Conta";
-import ImportarPdf from "./coord/ImportarPdf";
 import PainelDia from "./coord/PainelDia";
 import Professores from "./coord/Professores";
 import Divergencias from "./coord/Divergencias";
@@ -23,7 +22,6 @@ const ABAS = [
   ["professores", "Professores", "usuarios"],
   ["alunos", "Alunos", "alunos"],
   ["divergencias", "Divergências", "alerta"],
-  ["importar", "Importar PDF", "importar"],
   ["conta", "Conta", "chave"],
 ] as const;
 type Aba = (typeof ABAS)[number][0];
@@ -148,7 +146,6 @@ export default function CoordenacaoApp() {
           {aba === "professores" && <Professores turmas={turmas} onErro={onErro} />}
           {aba === "alunos" && <Alunos turmas={turmas} versao={versao} onMudou={mudou} onErro={onErro} />}
           {aba === "divergencias" && <Divergencias turmas={turmas} onErro={onErro} />}
-          {aba === "importar" && <ImportarPdf onAplicado={mudou} onErro={onErro} />}
           {aba === "conta" && <Conta />}
         </div>
       )}
