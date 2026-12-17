@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import DocumentPreview from "@/components/workspace/DocumentPreview";
 import PrintPortal from "@/components/workspace/PrintPortal";
 import { ApiError, api, lerSessao, limparSessao, type Sessao } from "@/lib/frequencia/api";
 import { diaSemanaCurto, fmtData, fmtDataHora, hojeBR } from "@/lib/frequencia/datas";
@@ -178,9 +179,11 @@ export default function RelatorioAluno() {
       {id && !f && !erro && <Spinner texto="Montando o relatório…" />}
       {f && (
         <>
-          <Card className="anim-sobe overflow-x-auto bg-neutral-100 p-3 sm:p-5">
+          <Card className="anim-sobe bg-neutral-100 p-3 sm:p-5">
+<DocumentPreview>
             <Documento f={f} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
-          </Card>
+          </DocumentPreview>
+</Card>
           <PrintPortal>
             <Documento f={f} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
           </PrintPortal>

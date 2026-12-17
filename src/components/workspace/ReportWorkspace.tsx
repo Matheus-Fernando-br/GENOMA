@@ -133,7 +133,10 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
         />
       </svg>
       {blank ? (
-        "Imprimir em branco"
+        <>
+          <span className="sm:hidden">Imprimir</span>
+          <span className="hidden sm:inline">Imprimir em branco</span>
+        </>
       ) : (
         <>
           <span className="sm:hidden">Gerar PDF</span>
@@ -164,7 +167,7 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
 
       <main className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-6 print:hidden">
         <nav className="mb-4 text-sm" aria-label="Navegação">
-          <Link href="/" className="font-medium text-genoma-700 hover:underline">
+          <Link href="/" className="inline-flex items-center py-2 pr-3 font-medium text-genoma-700 hover:underline">
             ← Início
           </Link>
         </nav>
@@ -178,7 +181,7 @@ export default function ReportWorkspace({ slug, blank = false }: { slug: string;
           {!blank && (
             <Link
               href={`/relatorios/${slug}/modelo`}
-              className="text-sm font-semibold text-genoma-700 underline-offset-4 hover:underline"
+              className="inline-flex items-center py-2 text-sm font-semibold text-genoma-700 underline-offset-4 hover:underline"
             >
               Ver modelo em branco
             </Link>

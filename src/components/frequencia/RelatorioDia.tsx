@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import DocumentPreview from "@/components/workspace/DocumentPreview";
 import PrintPortal from "@/components/workspace/PrintPortal";
 import { ApiError, api, lerSessao, limparSessao, type Sessao } from "@/lib/frequencia/api";
 import { addDias, diaSemana, fmtData, fmtDataHora, hojeBR } from "@/lib/frequencia/datas";
@@ -179,9 +180,11 @@ export default function RelatorioDia() {
       {!dados && !erro && <Spinner texto="Montando o relatório…" />}
       {dados && (
         <>
-          <Card className="anim-sobe overflow-x-auto bg-neutral-100 p-3 sm:p-5">
+          <Card className="anim-sobe bg-neutral-100 p-3 sm:p-5">
+<DocumentPreview>
             <Documento d={dados} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
-          </Card>
+          </DocumentPreview>
+</Card>
           <PrintPortal>
             <Documento d={dados} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
           </PrintPortal>

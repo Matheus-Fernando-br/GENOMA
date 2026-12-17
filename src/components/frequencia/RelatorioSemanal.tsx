@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import DocumentPreview from "@/components/workspace/DocumentPreview";
 import PrintPortal from "@/components/workspace/PrintPortal";
 import { ApiError, api, areaDe, lerSessao, limparSessao, type Sessao } from "@/lib/frequencia/api";
 import { addDias, diaSemanaCurto, fmtData, fmtDataHora, fmtDiaMes, hojeBR } from "@/lib/frequencia/datas";
@@ -209,11 +210,13 @@ export default function RelatorioSemanal() {
 
       {lista && (
         <>
-          <Card className="space-y-6 overflow-x-auto bg-neutral-100 p-3 sm:p-5">
+          <Card className="space-y-6 bg-neutral-100 p-3 sm:p-5">
+<DocumentPreview>
             {lista.map((d) => (
               <Documento key={d.turma.id} d={d} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
             ))}
-          </Card>
+          </DocumentPreview>
+</Card>
           <PrintPortal>
             {lista.map((d, i) => (
               <div key={d.turma.id} style={i < lista.length - 1 ? { breakAfter: "page" } : undefined}>

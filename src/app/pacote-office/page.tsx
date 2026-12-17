@@ -14,7 +14,7 @@ export default function OfficePage() {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6">
         <nav className="mb-4 text-sm" aria-label="Navegação">
-          <Link href="/" className="font-medium text-genoma-700 hover:underline">
+          <Link href="/" className="inline-flex items-center py-2 pr-3 font-medium text-genoma-700 hover:underline">
             ← Início
           </Link>
         </nav>
