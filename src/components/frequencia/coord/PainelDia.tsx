@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/frequencia/api";
 import { addDias, diaSemana, diaSemanaCurto, fmtData, fmtDiaMes, fmtHora, hojeBR } from "@/lib/frequencia/datas";
-import { rotuloTurma, type Painel } from "@/lib/frequencia/tipos";
+import { type Painel } from "@/lib/frequencia/tipos";
 import { Aviso, Botao, Card, Kpi, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
+import VerChamada, { type Alvo } from "./VerChamada";
 
 const STATUS = {
   ok: { texto: "Lançou tudo", cor: "ok" },
@@ -15,12 +16,13 @@ const STATUS = {
 } as const;
 const ORDEM = { pendente: 0, parcial: 1, sem_turma: 2, ok: 3, sem_aula: 4 } as const;
 
-export default function PainelDia({ onErro }: { onErro: (e: unknown) => void }) {
+export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e: unknown) => void; onAgir: (a: { professorId: string; turmaId?: string; data: string }) => void; onRelatorios: (data: string) => void }) {
   const hoje = hojeBR();
   const [data, setData] = useState(hoje);
   const [p, setP] = useState<Painel | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [soPendentes, setSoPendentes] = useState(false);
+  const [alvo, setAlvo] = useState<Alvo | null>(null);
 
   const carregar = useCallback(
     async (silencioso = false) => {
@@ -52,7 +54,7 @@ export default function PainelDia({ onErro }: { onErro: (e: unknown) => void }) 
       <Card className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <Titulo>Painel do dia</Titulo>
+            <Titulo>Visão do dia</Titulo>
             <p className="mt-1 text-lg font-semibold text-neutral-900 capitalize">
               {diaSemana(data)}, {fmtData(data)}
             </p>
@@ -61,7 +63,7 @@ export default function PainelDia({ onErro }: { onErro: (e: unknown) => void }) 
             <Botao variante="secundario" className="px-3" aria-label="Dia anterior" onClick={() => setData(addDias(data, -1))}>
               ‹
             </Botao>
-            <input type="date" className={`${campo} w-auto`} value={data} max={hoje} onChange={(e) => e.target.value && setData(e.target.value)} aria-label="Escolher o dia" />
+            <input type="date" className={`${campo} campo-data w-auto!`} value={data} max={hoje} onClick={(e) => e.currentTarget.showPicker?.()} onChange={(e) => e.target.value && setData(e.target.value)} aria-label="Escolher o dia" />
             <Botao variante="secundario" className="px-3" aria-label="Próximo dia" disabled={data >= hoje} onClick={() => setData(addDias(data, 1))}>
               ›
             </Botao>
@@ -72,6 +74,14 @@ export default function PainelDia({ onErro }: { onErro: (e: unknown) => void }) 
             )}
           </div>
         </div>
+      </Card>
+
+      <Card className="flex flex-wrap items-center justify-between gap-3 border-genoma-500/25 bg-genoma-50/60 p-4 sm:px-5">
+        <div>
+          <p className="font-semibold text-genoma-900">Precisa de um relatório?</p>
+          <p className="text-sm text-neutral-600">Do dia (todas as turmas) ou da semana (por turma ou todas), pronto para imprimir ou salvar em PDF.</p>
+        </div>
+        <Botao onClick={() => onRelatorios(data)}>Gerar relatórios →</Botao>
       </Card>
 
       {carregando && !p && <Spinner texto="Carregando o painel…" />}
@@ -99,10 +109,10 @@ export default function PainelDia({ onErro }: { onErro: (e: unknown) => void }) 
             </div>
             {profs.length === 0 ? (
               <div className="p-5">
-                <Vazio>{soPendentes ? "Nenhuma pendência. 🎉" : "Nenhum professor cadastrado ainda. Cadastre em “Professores”, logo abaixo."}</Vazio>
+                <Vazio>{soPendentes ? "Nenhuma pendência. 🎉" : "Nenhum professor cadastrado ainda. Cadastre na aba “Professores”."}</Vazio>
               </div>
             ) : (
-              <ul className="divide-y divide-neutral-100" data-testid="painel-professores">
+              <ul className="anim-lista divide-y divide-neutral-100" data-testid="painel-professores">
                 {profs.map((pr) => {
                   const st = STATUS[pr.status];
                   return (
@@ -118,13 +128,28 @@ export default function PainelDia({ onErro }: { onErro: (e: unknown) => void }) 
                       {pr.turmas.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-2">
                           {pr.turmas.map((t) => (
-                            <span
+                            <button
+                              type="button"
                               key={t.id}
-                              className={`rounded-lg border px-3 py-1.5 text-xs ${t.lancada ? "border-genoma-500/30 bg-genoma-50 text-genoma-900" : p.util ? "border-red-200 bg-red-50 text-red-700" : "border-neutral-200 bg-neutral-50 text-neutral-500"}`}
+                              onClick={() => setAlvo({ professorId: pr.id, professor: pr.nome, turmaId: t.id, turma: t.nome, data })}
+                              title="Ver o que foi lançado"
+                              className={`btn-hover rounded-lg border px-3 py-1.5 text-left text-xs ${t.lancada ? "border-genoma-500/30 bg-genoma-50 text-genoma-900 hover:border-genoma-500" : p.util ? "border-red-200 bg-red-50 text-red-700 hover:border-red-400" : "border-neutral-200 bg-neutral-50 text-neutral-500"}`}
                             >
-                              <strong>{t.nome}</strong> {t.lancada ? `✓ ${fmtHora(t.atualizada_em)} · ${t.presentes}P ${t.faltas}F ${t.justificadas}J` : p.util ? "✗ não lançou" : "—"}
-                            </span>
+                              <strong>{t.nome}</strong>{" "}
+                              {t.lancada ? `✓ ${fmtHora(t.atualizada_em)} · ${t.presentes}P ${t.faltas}F ${t.justificadas}J` : p.util ? "✗ não lançou" : "—"}
+                              {t.por_coordenacao && <span className="ml-1 rounded bg-laranja-500 px-1 text-[10px] font-bold text-white">coord.</span>}
+                              <span className="ml-1.5 underline underline-offset-2">ver</span>
+                            </button>
                           ))}
+                          {p.util && pr.lancadas < pr.esperadas && (
+                            <button
+                              type="button"
+                              onClick={() => onAgir({ professorId: pr.id, turmaId: pr.turmas.find((t) => !t.lancada)?.id, data })}
+                              className="btn-hover rounded-lg border border-laranja-500 px-3 py-1.5 text-xs font-bold text-laranja-700 hover:bg-laranja-50"
+                            >
+                              Lançar por ele
+                            </button>
+                          )}
                         </div>
                       )}
                     </li>
@@ -183,38 +208,17 @@ export default function PainelDia({ onErro }: { onErro: (e: unknown) => void }) 
             </Card>
           </div>
 
-          {/* ------------------------------------------------------------ turmas */}
-          <Card className="p-4 sm:p-5">
-            <Titulo>Turmas no dia</Titulo>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {p.turmas.map((t) => (
-                <div key={t.id} className="rounded-xl border border-neutral-200 p-3.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-bold text-neutral-900">{t.nome}</p>
-                      <p className="text-xs text-neutral-500">{rotuloTurma({ nome: "", serie: t.serie, turno: t.turno }).replace(/^ · /, "")} · {t.total_alunos} alunos</p>
-                    </div>
-                    {t.lancada ? <Selo cor="ok">✓ lançada</Selo> : p.util ? <Selo cor="erro">sem lançamento</Selo> : <Selo>—</Selo>}
-                  </div>
-                  {t.lancada && (
-                    <>
-                      <div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
-                        <div className="bg-genoma-500" style={{ width: `${(t.presentes / Math.max(1, t.presentes + t.faltas + t.justificadas)) * 100}%` }} />
-                        <div className="bg-laranja-500" style={{ width: `${(t.justificadas / Math.max(1, t.presentes + t.faltas + t.justificadas)) * 100}%` }} />
-                        <div className="bg-red-500" style={{ width: `${(t.faltas / Math.max(1, t.presentes + t.faltas + t.justificadas)) * 100}%` }} />
-                      </div>
-                      <p className="mt-1.5 text-xs text-neutral-600">
-                        {t.presentes} presentes · {t.faltas} faltas · {t.justificadas} justificadas
-                      </p>
-                      <p className="text-[11px] text-neutral-400">por {t.lancada_por.join(", ")}</p>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-          </Card>
         </>
       )}
+      <VerChamada
+        alvo={alvo}
+        onFechar={() => setAlvo(null)}
+        onErro={onErro}
+        onAgir={(a) => {
+          setAlvo(null);
+          onAgir({ professorId: a.professorId, turmaId: a.turmaId, data: a.data });
+        }}
+      />
     </div>
   );
 }

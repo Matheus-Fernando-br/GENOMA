@@ -52,7 +52,7 @@ export default function Home() {
           <ReportCard
             layout="wide"
             title="Frequência dos Alunos"
-            description="Professores lançam a frequência por turma e dia e geram o relatório semanal na hora. A coordenação acompanha em um painel quem já lançou, as faltas e gerencia professores e alunos."
+            description="Professores lançam a frequência por turma e dia. A coordenação acompanha quem já lançou, vê o que cada professor marcou, pode lançar no lugar dele (com motivo) e gera relatórios diários e semanais em PDF."
             image="/frequencia.svg"
             imageAlt="Ícone de lista de chamada"
             href="/frequencia"

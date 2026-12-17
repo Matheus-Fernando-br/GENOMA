@@ -118,7 +118,8 @@ export default function RelatorioSemanal() {
   const data = params.get("data") || hojeBR();
 
   const [sessao, setSessao] = useState<Sessao | null>(null);
-  const [dados, setDados] = useState<Dados | null>(null);
+  const [lista, setLista] = useState<Dados[] | null>(null);
+  const [progresso, setProgresso] = useState("");
   const [erro, setErro] = useState("");
   const [geradoEm] = useState(() => new Date());
 
@@ -131,21 +132,36 @@ export default function RelatorioSemanal() {
   useEffect(() => {
     if (!sessao || !turmaId) return;
     let vivo = true;
-    setDados(null);
+    setLista(null);
     setErro("");
-    api<Dados>(`/turmas/${turmaId}/relatorio-semanal?data=${data}`)
-      .then((d) => vivo && setDados(d))
-      .catch((e) => {
+    (async () => {
+      try {
+        if (turmaId === "todas") {
+          const turmas = await api<Array<{ id: string; nome: string }>>("/turmas");
+          const todos: Dados[] = [];
+          for (const [i, t] of turmas.entries()) {
+            if (!vivo) return;
+            setProgresso(`Montando ${i + 1} de ${turmas.length} (${t.nome})…`);
+            todos.push(await api<Dados>(`/turmas/${t.id}/relatorio-semanal?data=${data}`));
+          }
+          if (vivo) setLista(todos);
+        } else {
+          const d = await api<Dados>(`/turmas/${turmaId}/relatorio-semanal?data=${data}`);
+          if (vivo) setLista([d]);
+        }
+      } catch (e) {
         if (!vivo) return;
         if (e instanceof ApiError && e.status === 401) {
           limparSessao();
           router.replace("/frequencia?expirou=1");
         } else setErro(e instanceof Error ? e.message : "Não foi possível carregar o relatório.");
-      });
+      }
+    })();
     return () => {
       vivo = false;
     };
   }, [sessao, turmaId, data, router]);
+  const dados = lista?.[0] ?? null;
 
   const irParaSemana = useCallback(
     (novaData: string) => router.replace(`/frequencia/relatorio?turma=${turmaId}&data=${novaData}`),
@@ -154,7 +170,7 @@ export default function RelatorioSemanal() {
 
   const imprimir = () => {
     const anterior = document.title;
-    document.title = `Frequencia_${dados?.turma.nome ?? ""}_${dados?.inicio ?? data}`;
+    document.title = `Frequencia_${turmaId === "todas" ? "todas-as-turmas" : (dados?.turma.nome ?? "")}_${dados?.inicio ?? data}`;
     const restaurar = () => {
       document.title = anterior;
       window.removeEventListener("afterprint", restaurar);
@@ -163,14 +179,14 @@ export default function RelatorioSemanal() {
     window.print();
   };
 
-  const voltar = useMemo(() => (sessao ? areaDe(sessao.usuario.tipo) : "/frequencia"), [sessao]);
+  const voltar = useMemo(() => (sessao ? areaDe(sessao.usuario.tipo) + (sessao.usuario.tipo === "coordenacao" ? "#relatorios" : "") : "/frequencia"), [sessao]);
   const sair = () => {
     limparSessao();
     router.replace("/frequencia");
   };
 
   return (
-    <AreaShell sessao={sessao} sair={sair} titulo="Relatório semanal" subtitulo="Frequência da turma de segunda a sexta. Use “Imprimir / Salvar PDF” e escolha “Salvar como PDF”." largura="max-w-5xl">
+    <AreaShell sessao={sessao} sair={sair} titulo={turmaId === "todas" ? "Relatório semanal · todas as turmas" : "Relatório semanal"} subtitulo="Frequência de segunda a sexta. Use “Imprimir / Salvar PDF” e escolha “Salvar como PDF”." largura="max-w-5xl">
       <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
         <Link href={voltar} className="btn-hover rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
           ← Voltar
@@ -181,22 +197,28 @@ export default function RelatorioSemanal() {
         <Botao variante="secundario" onClick={() => irParaSemana(addDias(data, 7))} disabled={dados ? addDias(dados.inicio, 7) > hojeBR() : false}>
           Próxima semana ›
         </Botao>
-        <Botao variante="laranja" onClick={imprimir} disabled={!dados} className="sm:ml-auto">
+        <Botao variante="laranja" onClick={imprimir} disabled={!lista} className="sm:ml-auto">
           Imprimir / Salvar PDF
         </Botao>
       </div>
 
       {!turmaId && <Aviso tipo="erro">Escolha uma turma na tela de frequência para gerar o relatório.</Aviso>}
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
-      {turmaId && !dados && !erro && <Spinner texto="Montando o relatório…" />}
+      {turmaId && !lista && !erro && <Spinner texto={progresso || "Montando o relatório…"} />}
 
-      {dados && (
+      {lista && (
         <>
-          <Card className="overflow-x-auto bg-neutral-100 p-3 sm:p-5">
-            <Documento d={dados} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
+          <Card className="space-y-6 overflow-x-auto bg-neutral-100 p-3 sm:p-5">
+            {lista.map((d) => (
+              <Documento key={d.turma.id} d={d} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
+            ))}
           </Card>
           <PrintPortal>
-            <Documento d={dados} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
+            {lista.map((d, i) => (
+              <div key={d.turma.id} style={i < lista.length - 1 ? { breakAfter: "page" } : undefined}>
+                <Documento d={d} por={sessao?.usuario.nome ?? ""} geradoEm={geradoEm} />
+              </div>
+            ))}
           </PrintPortal>
         </>
       )}

@@ -49,7 +49,7 @@ export default function LoginFrequencia() {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <div className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
+      <div className="anim-sobe rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
         <p className="text-xs font-semibold tracking-[0.18em] text-laranja-600 uppercase">Colégio Genoma Timóteo</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-genoma-900">Frequência dos alunos</h1>
         <p className="mt-2 text-sm text-neutral-600">Entre para lançar a frequência ou acompanhar a coordenação.</p>
@@ -87,7 +87,7 @@ export default function LoginFrequencia() {
               </button>
             </div>
             <span className="mt-1.5 block text-xs text-neutral-500">
-              Professores: a senha é a sua <strong>data de nascimento</strong> (ex.: 05/03/1985).
+              A senha dos professores é formada <strong>apenas por números</strong>.
             </span>
           </label>
 

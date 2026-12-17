@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import type { Sessao } from "@/lib/frequencia/api";
@@ -38,12 +37,7 @@ export default function AreaShell({
         )}
       </SiteHeader>
       <main className={`mx-auto px-4 pt-6 pb-24 sm:px-6 ${largura}`}>
-        <nav className="mb-4 text-sm" aria-label="Navegação">
-          <Link href="/" className="font-medium text-genoma-700 hover:underline">
-            ← Início
-          </Link>
-        </nav>
-        <div className="mb-6">
+        <div className="anim-sobe mb-6">
           <p className="text-xs font-semibold tracking-[0.18em] text-laranja-600 uppercase">Frequência</p>
           <h1 className="text-2xl font-semibold tracking-tight text-genoma-900 sm:text-3xl">{titulo}</h1>
           {subtitulo && <p className="mt-1 max-w-2xl text-sm text-neutral-600">{subtitulo}</p>}

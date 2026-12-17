@@ -57,8 +57,8 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
     );
 
     const periodo = [...new Set([data, ...semana])];
-    const chamadas = await db.query<{ data: string; turma_id: string; professor_id: string; atualizada_em: string; p: number; f: number; j: number }>(
-      `select c.data, c.turma_id, c.professor_id, c.atualizada_em,
+    const chamadas = await db.query<{ data: string; turma_id: string; professor_id: string; atualizada_em: string; lancada_por: string | null; motivo_coord: string | null; p: number; f: number; j: number }>(
+      `select c.data, c.turma_id, c.professor_id, c.atualizada_em, c.lancada_por, c.motivo_coord,
               count(*) filter (where p.status = 'P')::int as p,
               count(*) filter (where p.status = 'F')::int as f,
               count(*) filter (where p.status = 'J')::int as j
@@ -91,6 +91,8 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
         presentes: c?.p ?? 0,
         faltas: c?.f ?? 0,
         justificadas: c?.j ?? 0,
+        por_coordenacao: Boolean(c?.lancada_por),
+        motivo: c?.motivo_coord ?? null,
       });
     }
     // professor ativo sem turma liberada também aparece (para a coordenação notar)
@@ -202,6 +204,70 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       tendencia,
       alunos_atencao: atencao,
     };
+  });
+
+
+  /* ================================================================== relatório do dia (todas as turmas) */
+  app.get("/coord/relatorio-dia", coord, async (req) => {
+    const { data = hojeBR() } = z.object({ data: Data.optional() }).parse(req.query);
+    const [feriado] = await db.query<{ motivo: string }>("select motivo from dias_sem_aula where data = $1", [data]);
+    const motivo = fimDeSemana(data) ? "Fim de semana" : (feriado?.motivo ?? null);
+
+    const turmas = await db.query<{ id: string; nome: string; serie: string | null; turno: string | null }>(
+      "select id, nome, serie, turno from turmas where ativa order by nome_norm",
+    );
+    const linhas = await db.query<{ turma_id: string; aluno_id: string; aluno: string; status: string; observacao: string | null; professor: string; por_coord: string | null }>(
+      `select c.turma_id, p.aluno_id, a.nome as aluno, p.status::text as status, p.observacao, u.nome as professor, cu.nome as por_coord
+         from chamadas c
+         join presencas p on p.chamada_id = c.id
+         join alunos a on a.id = p.aluno_id
+         join usuarios u on u.id = c.professor_id
+         left join usuarios cu on cu.id = c.lancada_por
+        where c.data = $1
+        order by a.nome_norm`,
+      [data],
+    );
+    const totais = await db.query<{ turma_id: string; total: number }>(
+      "select turma_id, count(*)::int as total from alunos where ativo and turma_id is not null group by turma_id",
+    );
+    const total = new Map(totais.map((t) => [t.turma_id, t.total]));
+
+    const saida = turmas.map((t) => {
+      const mine = linhas.filter((l) => l.turma_id === t.id);
+      const porAluno = new Map<string, { nome: string; st: string[]; obs: string[] }>();
+      for (const l of mine) {
+        const x = porAluno.get(l.aluno_id) ?? { nome: l.aluno, st: [], obs: [] };
+        x.st.push(l.status);
+        if (l.observacao) x.obs.push(l.observacao);
+        porAluno.set(l.aluno_id, x);
+      }
+      const faltas: Array<{ nome: string }> = [];
+      const justificadas: Array<{ nome: string; observacao: string | null }> = [];
+      const divergentes: Array<{ nome: string }> = [];
+      let presentes = 0;
+      for (const a of porAluno.values()) {
+        const c = classe(a.st);
+        if (c === "P") presentes++;
+        else if (c === "F") faltas.push({ nome: a.nome });
+        else if (c === "J") justificadas.push({ nome: a.nome, observacao: a.obs[0] ?? null });
+        else divergentes.push({ nome: a.nome });
+      }
+      return {
+        id: t.id,
+        nome: t.nome,
+        serie: t.serie,
+        turno: t.turno,
+        total_alunos: total.get(t.id) ?? 0,
+        lancada: porAluno.size > 0,
+        professores: [...new Set(mine.map((l) => l.professor))],
+        por_coordenacao: [...new Set(mine.filter((l) => l.por_coord).map((l) => l.por_coord as string))],
+        presentes,
+        faltas,
+        justificadas,
+        divergentes,
+      };
+    });
+    return { data, util: !motivo, motivo, turmas: saida };
   });
 
   /* ========================================================================== professores */

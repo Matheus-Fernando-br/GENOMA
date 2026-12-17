@@ -12,6 +12,9 @@ const Salvar = z.object({
   turma_id: Uuid,
   data: Data,
   presencas: z.array(z.object({ aluno_id: Uuid, status: Status, observacao: z.string().max(200).nullish() })).max(200),
+  /** Só a coordenação: lança em nome deste professor, informando o motivo. */
+  professor_id: Uuid.optional(),
+  motivo: z.string().trim().max(300).optional(),
 });
 
 type Cel = "P" | "F" | "J" | "*" | null;
@@ -30,6 +33,17 @@ export function rotasChamadas(app: FastifyInstance, ctx: Contexto) {
     if (sessao.tipo === "coordenacao") return;
     const [x] = await ctx.db.query("select 1 as ok from professor_turmas where usuario_id = $1 and turma_id = $2", [sessao.id, turmaId]);
     if (!x) throw forbidden("Esta turma não está liberada para você. Fale com a coordenação.");
+  }
+
+  /** Professor da chamada: o próprio usuário, ou (coordenação) o professor escolhido, que precisa ter a turma liberada. */
+  async function professorAlvo(sessao: { id: string; tipo: string }, turmaId: string, professorId?: string) {
+    if (sessao.tipo === "professor") return { id: sessao.id, agindo: false };
+    if (!professorId) throw bad("Escolha o professor em nome de quem a frequência será lançada.");
+    const [p] = await ctx.db.query<{ id: string }>("select id from usuarios where id = $1 and tipo = 'professor'", [professorId]);
+    if (!p) throw notFound("Professor não encontrado.");
+    const [x] = await ctx.db.query("select 1 as ok from professor_turmas where usuario_id = $1 and turma_id = $2", [professorId, turmaId]);
+    if (!x) throw bad("Esta turma não está liberada para esse professor. Libere em Professores.");
+    return { id: p.id, agindo: true };
   }
 
   async function semAula(data: string): Promise<{ motivo: string } | null> {
@@ -53,17 +67,20 @@ export function rotasChamadas(app: FastifyInstance, ctx: Contexto) {
   });
 
   // Lista de chamada do professor para a turma e o dia.
-  app.get("/chamadas", { preHandler: exigir(ctx, "professor") }, async (req) => {
-    const q = z.object({ turma_id: Uuid, data: Data }).parse(req.query);
+  app.get("/chamadas", { preHandler: exigir(ctx, "professor", "coordenacao") }, async (req) => {
+    const q = z.object({ turma_id: Uuid, data: Data, professor_id: Uuid.optional() }).parse(req.query);
     await podeVer(req.sessao!, q.turma_id);
+    const alvo = await professorAlvo(req.sessao!, q.turma_id, q.professor_id);
     if (q.data > hojeBR()) throw bad("Não é possível lançar frequência de uma data futura.");
 
     const [turma] = await ctx.db.query<{ id: string; nome: string; serie: string | null; turno: string | null }>("select id, nome, serie, turno from turmas where id = $1", [q.turma_id]);
     if (!turma) throw notFound("Turma não encontrada.");
 
-    const [chamada] = await ctx.db.query<{ id: string; atualizada_em: string }>(
-      "select id, atualizada_em from chamadas where turma_id = $1 and data = $2 and professor_id = $3",
-      [q.turma_id, q.data, req.sessao!.id],
+    const [chamada] = await ctx.db.query<{ id: string; atualizada_em: string; lancada_por_nome: string | null; motivo_coord: string | null }>(
+      `select c.id, c.atualizada_em, c.motivo_coord, cu.nome as lancada_por_nome
+         from chamadas c left join usuarios cu on cu.id = c.lancada_por
+        where c.turma_id = $1 and c.data = $2 and c.professor_id = $3`,
+      [q.turma_id, q.data, alvo.id],
     );
 
     // alunos ativos da turma + quem já tem registro nesta chamada (mesmo que tenha saído depois)
@@ -81,10 +98,13 @@ export function rotasChamadas(app: FastifyInstance, ctx: Contexto) {
          from chamadas c join usuarios u on u.id = c.professor_id
         where c.turma_id = $1 and c.data = $2 and c.professor_id <> $3
         order by c.atualizada_em`,
-      [q.turma_id, q.data, req.sessao!.id],
+      [q.turma_id, q.data, alvo.id],
     );
+    const [prof] = await ctx.db.query<{ id: string; nome: string }>("select id, nome from usuarios where id = $1", [alvo.id]);
 
     return {
+      professor: alvo.agindo ? prof : null,
+      lancada_por_coordenacao: chamada?.lancada_por_nome ? { nome: chamada.lancada_por_nome, motivo: chamada.motivo_coord } : null,
       turma,
       data: q.data,
       sem_aula: await semAula(q.data),
@@ -96,9 +116,12 @@ export function rotasChamadas(app: FastifyInstance, ctx: Contexto) {
   });
 
   // Salva (ou corrige) a chamada. Nunca apaga registros antigos: só grava por cima.
-  app.put("/chamadas", { preHandler: exigir(ctx, "professor") }, async (req) => {
+  app.put("/chamadas", { preHandler: exigir(ctx, "professor", "coordenacao") }, async (req) => {
     const body = Salvar.parse(req.body);
     await podeVer(req.sessao!, body.turma_id);
+    const alvo = await professorAlvo(req.sessao!, body.turma_id, body.professor_id);
+    const motivo = (body.motivo ?? "").trim();
+    if (alvo.agindo && motivo.length < 5) throw bad("Informe o motivo de estar lançando no lugar do professor (mínimo 5 letras).");
     if (body.data > hojeBR()) throw bad("Não é possível lançar frequência de uma data futura.");
 
     const ativos = await ctx.db.query<{ id: string }>("select id from alunos where turma_id = $1 and ativo", [body.turma_id]);
@@ -109,11 +132,15 @@ export function rotasChamadas(app: FastifyInstance, ctx: Contexto) {
 
     return ctx.db.tx(async (q) => {
       const [c] = await q.query<{ id: string; atualizada_em: string }>(
-        `insert into chamadas (turma_id, data, professor_id) values ($1, $2, $3)
-         on conflict (turma_id, data, professor_id) do update set atualizada_em = now()
+        `insert into chamadas (turma_id, data, professor_id, lancada_por, motivo_coord) values ($1, $2, $3, $4, $5)
+         on conflict (turma_id, data, professor_id) do update
+           set atualizada_em = now(), lancada_por = excluded.lancada_por, motivo_coord = excluded.motivo_coord
          returning id, atualizada_em`,
-        [body.turma_id, body.data, req.sessao!.id],
+        [body.turma_id, body.data, alvo.id, alvo.agindo ? req.sessao!.id : null, alvo.agindo ? motivo : null],
       );
+      if (alvo.agindo) {
+        await q.query("insert into chamada_logs (chamada_id, coordenador_id, motivo) values ($1, $2, $3)", [c.id, req.sessao!.id, motivo]);
+      }
 
       // alunos que já tinham registro nesta chamada continuam válidos (mesmo inativos hoje); os demais precisam ser da turma
       const conhecidos = new Set([

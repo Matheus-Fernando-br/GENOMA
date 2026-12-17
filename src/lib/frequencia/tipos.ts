@@ -23,6 +23,29 @@ export interface FichaChamada {
   atualizada_em: string | null;
   alunos: Array<{ id: string; nome: string; ativo: boolean; status: Status | null; observacao: string | null }>;
   outras_chamadas: Array<{ professor: string; atualizada_em: string }>;
+  /** Preenchido só quando a coordenação consulta/lança em nome de um professor. */
+  professor: { id: string; nome: string } | null;
+  lancada_por_coordenacao: { nome: string; motivo: string | null } | null;
+}
+
+export interface RelatorioDia {
+  data: string;
+  util: boolean;
+  motivo: string | null;
+  turmas: Array<{
+    id: string;
+    nome: string;
+    serie: string | null;
+    turno: string | null;
+    total_alunos: number;
+    lancada: boolean;
+    professores: string[];
+    por_coordenacao: string[];
+    presentes: number;
+    faltas: Array<{ nome: string }>;
+    justificadas: Array<{ nome: string; observacao: string | null }>;
+    divergentes: Array<{ nome: string }>;
+  }>;
 }
 
 export interface RelatorioSemanal {
@@ -67,7 +90,7 @@ export interface Painel {
     status: "ok" | "parcial" | "pendente" | "sem_aula" | "sem_turma";
     lancadas: number;
     esperadas: number;
-    turmas: Array<{ id: string; nome: string; lancada: boolean; atualizada_em: string | null; presentes: number; faltas: number; justificadas: number }>;
+    turmas: Array<{ id: string; nome: string; lancada: boolean; atualizada_em: string | null; presentes: number; faltas: number; justificadas: number; por_coordenacao: boolean; motivo: string | null }>;
   }>;
   turmas: Array<{
     id: string;

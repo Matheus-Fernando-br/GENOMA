@@ -134,3 +134,53 @@ body {
     page-break-after: auto;
   }
 }
+
+/* ------------------------------------------------ animações das áreas de frequência */
+@keyframes entra-direita {
+  from { opacity: 0; transform: translateX(36px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes entra-esquerda {
+  from { opacity: 0; transform: translateX(-36px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sobe {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes modal-entra {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fundo-entra {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.anim-direita { animation: entra-direita 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.anim-esquerda { animation: entra-esquerda 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.anim-sobe { animation: sobe 450ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.anim-modal { animation: modal-entra 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.anim-fundo { animation: fundo-entra 200ms ease backwards; }
+/* itens de lista entram um depois do outro */
+.anim-lista > * { animation: sobe 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.anim-lista > *:nth-child(2) { animation-delay: 40ms; }
+.anim-lista > *:nth-child(3) { animation-delay: 80ms; }
+.anim-lista > *:nth-child(4) { animation-delay: 120ms; }
+.anim-lista > *:nth-child(5) { animation-delay: 160ms; }
+.anim-lista > *:nth-child(n + 6) { animation-delay: 200ms; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-direita, .anim-esquerda, .anim-sobe, .anim-modal, .anim-fundo, .anim-lista > * { animation: none; }
+}
+
+/* Campo de data: no computador, destaca ao aproximar o mouse e abre o calendário ao clicar */
+.campo-data { cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease, transform 150ms ease; }
+@media (hover: hover) {
+  .campo-data:hover:not(:disabled) {
+    border-color: var(--color-genoma-500);
+    background-color: var(--color-genoma-50);
+    box-shadow: 0 6px 16px -8px rgb(11 58 36 / 0.45);
+    transform: translateY(-1px);
+  }
+}
+.campo-data::-webkit-calendar-picker-indicator { cursor: pointer; border-radius: 4px; padding: 2px; transition: background-color 150ms ease; }
+.campo-data::-webkit-calendar-picker-indicator:hover { background-color: rgb(1 153 86 / 0.15); }

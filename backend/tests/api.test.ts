@@ -385,3 +385,68 @@ describe("formato real do relatório da escola: matrícula, série, turno e canc
     assert.ok(h.some((i: any) => i.status === "aplicada" && i.resumo));
   });
 });
+
+describe("coordenação age como professor (motivo obrigatório)", () => {
+  const DIA = "2026-12-11";
+  let coord: string;
+  let prof: string;
+  let profId: string;
+  let turma: string;
+
+  test("prepara professor com a turma 701", async () => {
+    coord = (await login("coordenacao", "NovaSenha123")).token; // senha trocada em teste anterior
+    turma = (await call("GET", "/coord/turmas", { token: coord })).json.find((t: any) => t.nome === "701").id;
+    const r = await call("POST", "/coord/professores", { token: coord, body: { nome: "Carlos Agir Teste", nascimento: "01/02/1990", turma_ids: [turma] } });
+    profId = r.json.id;
+    prof = (await login("carlos.teste", "01021990")).token;
+    assert.ok(prof);
+  });
+
+  test("sem motivo (ou sem professor) a coordenação não lança", async () => {
+    const lista = (await call("GET", `/chamadas?turma_id=${turma}&data=${DIA}&professor_id=${profId}`, { token: coord })).json;
+    const presencas = lista.alunos.map((a: any) => ({ aluno_id: a.id, status: "P" }));
+    assert.equal((await call("PUT", "/chamadas", { token: coord, body: { turma_id: turma, data: DIA, presencas } })).status, 400);
+    assert.equal((await call("PUT", "/chamadas", { token: coord, body: { turma_id: turma, data: DIA, presencas, professor_id: profId } })).status, 400);
+    assert.equal((await call("PUT", "/chamadas", { token: coord, body: { turma_id: turma, data: DIA, presencas, professor_id: profId, motivo: "ok" } })).status, 400);
+    assert.equal((await call("GET", `/chamadas?turma_id=${turma}&data=${DIA}`, { token: coord })).status, 400);
+  });
+
+  test("com motivo, lança em nome do professor e fica registrado", async () => {
+    const lista = (await call("GET", `/chamadas?turma_id=${turma}&data=${DIA}&professor_id=${profId}`, { token: coord })).json;
+    assert.equal(lista.professor.id, profId);
+    const presencas = lista.alunos.map((a: any, i: number) => ({ aluno_id: a.id, status: i === 0 ? "F" : i === 1 ? "J" : "P", observacao: i === 1 ? "Atestado" : null }));
+    const r = await call("PUT", "/chamadas", { token: coord, body: { turma_id: turma, data: DIA, presencas, professor_id: profId, motivo: "Professor sem acesso à internet" } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json.resumo, { P: 1, F: 1, J: 1 });
+
+    // aparece como chamada do professor, marcada como feita pela coordenação
+    const dele = (await call("GET", `/chamadas?turma_id=${turma}&data=${DIA}`, { token: prof })).json;
+    assert.equal(dele.lancada, true);
+    assert.equal(dele.lancada_por_coordenacao.motivo, "Professor sem acesso à internet");
+    const painel = (await call("GET", `/coord/painel?data=${DIA}`, { token: coord })).json;
+    const t = painel.professores.find((p: any) => p.id === profId).turmas[0];
+    assert.equal(t.lancada, true);
+    assert.equal(t.por_coordenacao, true);
+    const [{ n }] = await db.query<{ n: number }>("select count(*)::int as n from chamada_logs");
+    assert.equal(n, 1);
+  });
+
+  test("professor não consegue agir por outro professor", async () => {
+    const outro = await call("GET", `/chamadas?turma_id=${turma}&data=${DIA}&professor_id=${profId}`, { token: prof });
+    assert.equal(outro.status, 200);
+    assert.equal(outro.json.professor, null); // ignora o parâmetro: continua sendo a chamada dele mesmo
+  });
+
+  test("relatório do dia lista faltas e justificadas por turma", async () => {
+    const r = await call("GET", `/coord/relatorio-dia?data=${DIA}`, { token: coord });
+    assert.equal(r.status, 200);
+    const t = r.json.turmas.find((x: any) => x.nome === "701");
+    assert.equal(t.lancada, true);
+    assert.equal(t.presentes, 1);
+    assert.equal(t.faltas.length, 1);
+    assert.equal(t.justificadas[0].observacao, "Atestado");
+    assert.deepEqual(t.por_coordenacao, ["Coordenação"]);
+    assert.equal(r.json.turmas.find((x: any) => x.nome === "801").lancada, false);
+    assert.equal((await call("GET", `/coord/relatorio-dia?data=${DIA}`, { token: prof })).status, 403);
+  });
+});

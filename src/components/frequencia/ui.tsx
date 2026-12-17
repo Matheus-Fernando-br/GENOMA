@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 export const campo =
   "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-[15px] text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-genoma-500 focus:ring-4 focus:ring-genoma-500/15 disabled:bg-neutral-100";
@@ -85,6 +85,35 @@ export function Kpi({ rotulo, valor, detalhe, cor }: { rotulo: string; valor: Re
       <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">{rotulo}</p>
       <p className={`mt-1 text-3xl font-semibold tabular-nums ${t}`}>{valor}</p>
       {detalhe && <p className="mt-0.5 text-xs text-neutral-500">{detalhe}</p>}
+    </div>
+  );
+}
+
+/** Janela sobre a página (fecha com Esc ou clicando fora). */
+export function Modal({ aberto, onFechar, titulo, children, largura = "max-w-2xl" }: { aberto: boolean; onFechar: () => void; titulo: string; children: ReactNode; largura?: string }) {
+  useEffect(() => {
+    if (!aberto) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onFechar();
+    window.addEventListener("keydown", k);
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", k);
+      document.body.style.overflow = antes;
+    };
+  }, [aberto, onFechar]);
+  if (!aberto) return null;
+  return (
+    <div className="anim-fundo fixed inset-0 z-50 flex items-end justify-center bg-neutral-900/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onFechar()}>
+      <div role="dialog" aria-modal="true" aria-label={titulo} className={`anim-modal flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl ${largura}`}>
+        <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-4">
+          <h2 className="text-lg font-semibold text-neutral-900">{titulo}</h2>
+          <button type="button" onClick={onFechar} aria-label="Fechar" className="flex size-9 items-center justify-center rounded-full text-xl text-neutral-500 hover:bg-neutral-100">
+            ×
+          </button>
+        </div>
+        <div className="overflow-y-auto">{children}</div>
+      </div>
     </div>
   );
 }
