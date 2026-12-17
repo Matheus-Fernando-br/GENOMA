@@ -79,7 +79,6 @@ export default function FichaAluno({ alunoId, nome, onFechar, onErro }: { alunoI
           <Info rotulo="Matrícula" valor={a?.matricula ?? "—"} />
           <Info rotulo="Ano letivo" valor={a?.turma?.ano_letivo ?? "—"} />
           <Info rotulo="Situação" valor={a ? (a.ativo ? <Selo cor="ok">ativo</Selo> : <Selo>saiu {a.saida_em ? fmtData(a.saida_em) : ""}</Selo>) : "—"} />
-          <Info rotulo="Entrada" valor={a ? fmtData(a.entrada_em) : "—"} />
         </section>
 
         {/* ------------------------------------------------------------ período */}
