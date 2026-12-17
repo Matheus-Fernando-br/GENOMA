@@ -180,3 +180,21 @@ export interface HistoricoImportacao {
   por: string | null;
   resumo: PreviaImportacao["resumo"] | null;
 }
+
+/**
+ * Ordem escolar das turmas: 1º ao 5º ano (vespertino), 6º ao 9º ano e 1ª a 3ª série (matutino).
+ * Usa a série quando existe e, sem ela, o número da turma (11…51, 601…901, 101…301).
+ */
+export function ordemTurma(t: { nome: string; serie?: string | null }): number {
+  const m = /(\d+)\s*[º°ªa]?\s*(ano|s[eé]rie)/i.exec(t.serie ?? "");
+  if (m) return Number(m[1]) + (/s[eé]rie/i.test(m[2]) ? 9 : 0);
+  const n = (t.nome ?? "").replace(/\D/g, "");
+  if (/^[1-5]1$/.test(n)) return Number(n[0]);
+  if (/^[6-9]01$/.test(n)) return Number(n[0]);
+  if (/^[1-3]01$/.test(n)) return 9 + Number(n[0]);
+  return 100 + (Number(n) || 0);
+}
+
+export function ordenarTurmas<T extends { nome: string; serie?: string | null }>(l: T[]): T[] {
+  return [...l].sort((a, b) => ordemTurma(a) - ordemTurma(b) || a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+}

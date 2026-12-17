@@ -208,13 +208,19 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
 
 
   /* ================================================================== relatório do dia (todas as turmas) */
-  app.get("/coord/relatorio-dia", coord, async (req) => {
+  /** Coordenação vê todas as turmas; professor vê só as turmas liberadas para ele. */
+  const relatorioDia = async (req: import("fastify").FastifyRequest) => {
     const { data = hojeBR() } = z.object({ data: Data.optional() }).parse(req.query);
+    const sess = req.sessao!;
     const [feriado] = await db.query<{ motivo: string }>("select motivo from dias_sem_aula where data = $1", [data]);
     const motivo = fimDeSemana(data) ? "Fim de semana" : (feriado?.motivo ?? null);
 
     const turmas = await db.query<{ id: string; nome: string; serie: string | null; turno: string | null }>(
-      "select id, nome, serie, turno from turmas where ativa order by nome_norm",
+      sess.tipo === "coordenacao"
+        ? "select id, nome, serie, turno from turmas where ativa order by nome_norm"
+        : `select t.id, t.nome, t.serie, t.turno from turmas t join professor_turmas pt on pt.turma_id = t.id
+            where t.ativa and pt.usuario_id = $1 order by t.nome_norm`,
+      sess.tipo === "coordenacao" ? [] : [sess.id],
     );
     const linhas = await db.query<{ turma_id: string; aluno_id: string; aluno: string; status: string; observacao: string | null; professor: string; por_coord: string | null }>(
       `select c.turma_id, p.aluno_id, a.nome as aluno, p.status::text as status, p.observacao, u.nome as professor, cu.nome as por_coord
@@ -268,7 +274,9 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
       };
     });
     return { data, util: !motivo, motivo, turmas: saida };
-  });
+  };
+  app.get("/coord/relatorio-dia", coord, relatorioDia);
+  app.get("/relatorio-dia", { preHandler: exigir(ctx) }, relatorioDia);
 
   /* ========================================================================== professores */
   async function turmasDe(ids: string[]) {

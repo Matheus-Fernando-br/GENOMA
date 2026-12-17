@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api } from "@/lib/frequencia/api";
-import type { Turma } from "@/lib/frequencia/tipos";
+import { ordenarTurmas, type Turma } from "@/lib/frequencia/tipos";
 import { useSessao } from "@/lib/frequencia/useSessao";
 import AreaShell from "./AreaShell";
 import LancarChamada from "./LancarChamada";
@@ -23,7 +23,7 @@ export default function ProfessorApp() {
 
   useEffect(() => {
     if (!pronto) return;
-    api<Turma[]>("/turmas").then(setTurmas).catch(tratar);
+    api<Turma[]>("/turmas").then((t) => setTurmas(ordenarTurmas(t))).catch(tratar);
   }, [pronto, tratar]);
 
   return (

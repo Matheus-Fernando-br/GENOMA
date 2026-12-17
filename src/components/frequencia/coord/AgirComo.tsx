@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/frequencia/api";
-import type { Professor, TurmaAdmin } from "@/lib/frequencia/tipos";
+import { ordenarTurmas, type Professor, type TurmaAdmin } from "@/lib/frequencia/tipos";
 import LancarChamada from "../LancarChamada";
 import { Aviso, Card, Spinner, Titulo, Vazio, campo } from "../ui";
 
@@ -29,10 +29,12 @@ export default function AgirComo({ turmas, pre, onErro }: { turmas: TurmaAdmin[]
   const prof = profs?.find((p) => p.id === profId);
   const turmasDele = useMemo(
     () =>
-      (prof?.turmas ?? []).map((t) => {
-        const a = turmas.find((x) => x.id === t.id);
-        return { id: t.id, nome: t.nome, serie: a?.serie, turno: a?.turno, total_alunos: a?.alunos };
-      }),
+      ordenarTurmas(
+        (prof?.turmas ?? []).map((t) => {
+          const a = turmas.find((x) => x.id === t.id);
+          return { id: t.id, nome: t.nome, serie: a?.serie, turno: a?.turno, total_alunos: a?.alunos };
+        }),
+      ),
     [prof, turmas],
   );
   const filtrados = (profs ?? []).filter((p) => !busca.trim() || p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
@@ -69,7 +71,7 @@ export default function AgirComo({ turmas, pre, onErro }: { turmas: TurmaAdmin[]
                   }`}
                 >
                   <span className="block font-bold">{p.nome}</span>
-                  <span className="block text-xs text-neutral-500">{p.turmas.length ? p.turmas.map((t) => t.nome).join(", ") : "sem turma liberada"}</span>
+                  <span className="block text-xs text-neutral-500">{p.turmas.length ? ordenarTurmas(p.turmas).map((t) => t.nome).join(", ") : "sem turma liberada"}</span>
                 </button>
               ))}
             </div>

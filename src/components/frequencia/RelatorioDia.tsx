@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import PrintPortal from "@/components/workspace/PrintPortal";
 import { ApiError, api, lerSessao, limparSessao, type Sessao } from "@/lib/frequencia/api";
 import { addDias, diaSemana, fmtData, fmtDataHora, hojeBR } from "@/lib/frequencia/datas";
-import { rotuloTurma, type RelatorioDia as Dados } from "@/lib/frequencia/tipos";
+import { ordenarTurmas, rotuloTurma, type RelatorioDia as Dados } from "@/lib/frequencia/tipos";
 import AreaShell from "./AreaShell";
 import { Aviso, Botao, Card, Spinner } from "./ui";
 
@@ -120,7 +120,6 @@ export default function RelatorioDia() {
   useEffect(() => {
     const s = lerSessao();
     if (!s) router.replace("/frequencia");
-    else if (s.usuario.tipo !== "coordenacao") router.replace("/frequencia/professor");
     else setSessao(s);
   }, [router]);
 
@@ -129,8 +128,8 @@ export default function RelatorioDia() {
     let vivo = true;
     setDados(null);
     setErro("");
-    api<Dados>(`/coord/relatorio-dia?data=${data}`)
-      .then((d) => vivo && setDados(d))
+    api<Dados>(`/relatorio-dia?data=${data}`)
+      .then((d) => vivo && setDados({ ...d, turmas: ordenarTurmas(d.turmas) }))
       .catch((e) => {
         if (!vivo) return;
         if (e instanceof ApiError && e.status === 401) {
@@ -160,9 +159,9 @@ export default function RelatorioDia() {
   };
 
   return (
-    <AreaShell sessao={sessao} sair={sair} titulo="Relatório do dia" subtitulo="Todas as turmas em uma folha. Use “Imprimir / Salvar PDF” e escolha “Salvar como PDF”." largura="max-w-5xl">
+    <AreaShell sessao={sessao} sair={sair} titulo="Relatório do dia" subtitulo="Frequência do dia em uma folha. Use “Imprimir / Salvar PDF” e escolha “Salvar como PDF”." largura="max-w-5xl">
       <div className="mb-5 flex flex-wrap items-center gap-2 print:hidden">
-        <Link href="/frequencia/coordenacao#relatorios" className="btn-hover rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
+        <Link href={sessao?.usuario.tipo === "coordenacao" ? "/frequencia/coordenacao#relatorios" : "/frequencia/professor"} className="btn-hover rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-bold text-neutral-700 hover:bg-neutral-50">
           ← Voltar
         </Link>
         <Botao variante="secundario" onClick={() => ir(addDias(data, -1))} aria-label="Dia anterior">

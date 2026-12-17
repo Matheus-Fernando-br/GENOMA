@@ -450,3 +450,16 @@ describe("coordenação age como professor (motivo obrigatório)", () => {
     assert.equal((await call("GET", `/coord/relatorio-dia?data=${DIA}`, { token: prof })).status, 403);
   });
 });
+
+describe("relatório do dia para o professor", () => {
+  test("professor vê só as turmas dele; coordenação vê todas", async () => {
+    const prof = (await login("carlos.teste", "01021990")).token;
+    const r = await call("GET", "/relatorio-dia?data=2026-12-11", { token: prof });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json.turmas.map((t: any) => t.nome), ["701"]);
+    const coord = (await login("coordenacao", "NovaSenha123")).token;
+    const c = await call("GET", "/relatorio-dia?data=2026-12-11", { token: coord });
+    assert.ok(c.json.turmas.length >= 2);
+    assert.equal((await call("GET", "/relatorio-dia")).status, 401);
+  });
+});

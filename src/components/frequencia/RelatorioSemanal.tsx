@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import PrintPortal from "@/components/workspace/PrintPortal";
 import { ApiError, api, areaDe, lerSessao, limparSessao, type Sessao } from "@/lib/frequencia/api";
 import { addDias, diaSemanaCurto, fmtData, fmtDataHora, fmtDiaMes, hojeBR } from "@/lib/frequencia/datas";
-import { rotuloTurma, type Celula, type RelatorioSemanal as Dados } from "@/lib/frequencia/tipos";
+import { ordenarTurmas, rotuloTurma, type Celula, type RelatorioSemanal as Dados } from "@/lib/frequencia/tipos";
 import AreaShell from "./AreaShell";
 import { Aviso, Botao, Card, Spinner } from "./ui";
 
@@ -137,7 +137,7 @@ export default function RelatorioSemanal() {
     (async () => {
       try {
         if (turmaId === "todas") {
-          const turmas = await api<Array<{ id: string; nome: string }>>("/turmas");
+          const turmas = ordenarTurmas(await api<Array<{ id: string; nome: string; serie?: string | null }>>("/turmas"));
           const todos: Dados[] = [];
           for (const [i, t] of turmas.entries()) {
             if (!vivo) return;

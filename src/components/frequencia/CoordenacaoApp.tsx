@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, api } from "@/lib/frequencia/api";
-import type { TurmaAdmin } from "@/lib/frequencia/tipos";
+import { ordenarTurmas, type TurmaAdmin } from "@/lib/frequencia/tipos";
 import { useSessao } from "@/lib/frequencia/useSessao";
 import AreaShell from "./AreaShell";
 import AgirComo, { type PreAgir } from "./coord/AgirComo";
@@ -46,7 +46,7 @@ export default function CoordenacaoApp() {
 
   const carregarTurmas = useCallback(async () => {
     try {
-      setTurmas(await api<TurmaAdmin[]>("/coord/turmas"));
+      setTurmas(ordenarTurmas(await api<TurmaAdmin[]>("/coord/turmas")));
     } catch (e) {
       onErro(e);
     }

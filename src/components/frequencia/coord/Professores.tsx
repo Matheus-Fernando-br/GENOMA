@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/frequencia/api";
 import { fmtDataHora } from "@/lib/frequencia/datas";
-import { rotuloTurma, type Professor, type TurmaAdmin } from "@/lib/frequencia/tipos";
+import { ordenarTurmas, rotuloTurma, type Professor, type TurmaAdmin } from "@/lib/frequencia/tipos";
 import { Aviso, Botao, Card, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
 
 /** Máscara de data enquanto digita: "05031985" → "05/03/1985". */
@@ -195,7 +195,7 @@ export default function Professores({ turmas, onErro }: { turmas: TurmaAdmin[]; 
                     usuário <strong className="text-neutral-700">{p.usuario}</strong> · último acesso {p.ultimo_login ? fmtDataHora(p.ultimo_login) : "nunca"}
                   </p>
                   <p className="mt-1 flex flex-wrap gap-1">
-                    {p.turmas.length === 0 ? <span className="text-xs text-laranja-600">sem turmas liberadas</span> : p.turmas.map((t) => <Selo key={t.id} cor="ok">{t.nome}</Selo>)}
+                    {p.turmas.length === 0 ? <span className="text-xs text-laranja-600">sem turmas liberadas</span> : ordenarTurmas(p.turmas).map((t) => <Selo key={t.id} cor="ok">{t.nome}</Selo>)}
                   </p>
                 </div>
                 <div className="flex gap-2">

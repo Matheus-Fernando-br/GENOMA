@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/frequencia/api";
 import { addDias, diaSemana, diaSemanaCurto, fmtData, fmtDiaMes, fmtHora, hojeBR } from "@/lib/frequencia/datas";
-import { type Painel } from "@/lib/frequencia/tipos";
+import { ordenarTurmas, type Painel } from "@/lib/frequencia/tipos";
 import { Aviso, Botao, Card, Kpi, Selo, Spinner, Titulo, Vazio, campo } from "../ui";
 import VerChamada, { type Alvo } from "./VerChamada";
 
@@ -127,7 +127,7 @@ export default function PainelDia({ onErro, onAgir, onRelatorios }: { onErro: (e
                       </div>
                       {pr.turmas.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-2">
-                          {pr.turmas.map((t) => (
+                          {ordenarTurmas(pr.turmas).map((t) => (
                             <button
                               type="button"
                               key={t.id}

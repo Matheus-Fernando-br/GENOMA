@@ -351,6 +351,12 @@ export default function LancarChamada({
             </p>
             <div className="flex items-center gap-2">
               <Link
+                href={`/frequencia/relatorio-dia?data=${data}`}
+                className="btn-hover rounded-lg border border-genoma-500 px-4 py-2.5 text-sm font-bold text-genoma-700 hover:bg-genoma-50"
+              >
+                Relatório do dia
+              </Link>
+              <Link
                 href={`/frequencia/relatorio?turma=${ficha.turma.id}&data=${data}`}
                 className="btn-hover rounded-lg border border-genoma-500 px-4 py-2.5 text-sm font-bold text-genoma-700 hover:bg-genoma-50"
               >

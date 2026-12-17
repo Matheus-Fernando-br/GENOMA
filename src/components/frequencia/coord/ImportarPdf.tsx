@@ -1,5 +1,6 @@
 "use client";
 
+import { ordenarTurmas } from "@/lib/frequencia/tipos";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/frequencia/api";
 import { fmtData, fmtDataHora } from "@/lib/frequencia/datas";
@@ -207,7 +208,7 @@ export default function ImportarPdf({ onAplicado, onErro }: { onAplicado: () => 
           )}
 
           <div className="space-y-2" aria-busy={atualizando}>
-            <Lista titulo="Turmas encontradas" itens={previa.turmas.map((t) => `${t.nome} — ${[t.serie, t.turno].filter(Boolean).join(" · ")} · ${t.total} linhas${t.saidas ? ` (${t.saidas} cancelado/transferido)` : ""}`)} />
+            <Lista titulo="Turmas encontradas" itens={ordenarTurmas(previa.turmas).map((t) => `${t.nome} — ${[t.serie, t.turno].filter(Boolean).join(" · ")} · ${t.total} linhas${t.saidas ? ` (${t.saidas} cancelado/transferido)` : ""}`)} />
             <Lista titulo="Alunos novos" itens={previa.detalhes.novos.map((a) => `${a.nome} → turma ${a.turma}`)} />
             <Lista titulo="Mudaram de turma" itens={previa.detalhes.movidos.map((a) => `${a.nome}: ${a.de ?? "—"} → ${a.turma}`)} />
             <Lista titulo="Voltaram à lista (reativados)" itens={previa.detalhes.reativados.map((a) => `${a.nome} → turma ${a.turma}`)} />
