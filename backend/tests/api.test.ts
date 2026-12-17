@@ -547,3 +547,17 @@ describe("divergências entre professores", () => {
     assert.equal(sem2.alunos.find((a: any) => a.id === alvo.id).celulas[data], null);
   });
 });
+
+describe("apagar professor", () => {
+  test("exige confirmação quando há histórico", async () => {
+    const coord = (await login("coordenacao", "NovaSenha123")).token;
+    const lista = (await call("GET", "/coord/professores", { token: coord })).json;
+    const alvo = lista.find((p: any) => p.nome === "Professor Divergente Um");
+    assert.equal((await call("DELETE", `/coord/professores/${alvo.id}`, { token: coord })).status, 400);
+    const r = await call("DELETE", `/coord/professores/${alvo.id}?com_historico=1`, { token: coord });
+    assert.equal(r.status, 200);
+    assert.ok(r.json.chamadas_apagadas >= 1);
+    assert.equal((await call("GET", "/coord/professores", { token: coord })).json.some((p: any) => p.id === alvo.id), false);
+    assert.equal((await call("DELETE", `/coord/professores/${alvo.id}`, { token: coord })).status, 404);
+  });
+});

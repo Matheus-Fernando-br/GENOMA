@@ -389,6 +389,24 @@ export function rotasCoord(app: FastifyInstance, ctx: Contexto) {
     return { ok: true };
   });
 
+  /** Apaga o professor. Se ele já tem chamadas, só apaga com `?com_historico=1` (as chamadas dele somem junto). */
+  app.delete("/coord/professores/:id", coord, async (req) => {
+    const { id } = z.object({ id: Uuid }).parse(req.params);
+    const { com_historico } = z.object({ com_historico: z.enum(["1"]).optional() }).parse(req.query);
+    const [prof] = await db.query<{ id: string }>("select id from usuarios where id = $1 and tipo = 'professor'", [id]);
+    if (!prof) throw notFound("Professor não encontrado.");
+    const [{ n }] = await db.query<{ n: number }>("select count(*)::int as n from chamadas where professor_id = $1", [id]);
+    if (n > 0 && !com_historico) throw bad(`Este professor tem ${n} chamada(s) lançada(s). Desative em vez de apagar, ou confirme apagar também o histórico.`);
+    await db.tx(async (q) => {
+      await q.query("delete from chamada_logs where chamada_id in (select id from chamadas where professor_id = $1)", [id]);
+      await q.query("delete from chamadas where professor_id = $1", [id]); // presenças saem em cascata
+      await q.query("update chamadas set lancada_por = null where lancada_por = $1", [id]);
+      await q.query("update resolucoes_dia set resolvido_por = null where resolvido_por = $1", [id]);
+      await q.query("delete from usuarios where id = $1", [id]); // turmas liberadas saem em cascata
+    });
+    return { ok: true, chamadas_apagadas: n };
+  });
+
   /* ============================================================================== turmas */
   app.get("/coord/turmas", coord, async () => {
     const turmas = await db.query<{ id: string; nome: string; serie: string | null; turno: string | null; ativa: boolean; ano_letivo: number; alunos: number }>(
